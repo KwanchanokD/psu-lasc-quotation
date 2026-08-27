@@ -177,6 +177,25 @@
   .stat .l { font-size: 12.5px; color: var(--muted); }
 
   .hidden { display: none !important; }
+  .sync-chip {
+    background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+    color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12.5px;
+    white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sync-chip.ok  { background: rgba(46,204,113,.28); }
+  .sync-chip.err { background: rgba(231,76,60,.38); }
+
+  /* ---------- Modal เข้าสู่ระบบ ---------- */
+  #loginModal {
+    position: fixed; inset: 0; z-index: 300; background: rgba(20,32,45,.55);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  #loginModal .box {
+    background: #fff; border-radius: 14px; padding: 24px 26px;
+    width: 100%; max-width: 390px; box-shadow: 0 18px 50px rgba(0,0,0,.3);
+  }
+  #loginModal .box .logo-wrap { width: 108px; height: 84px; overflow: hidden; margin: 0 auto 8px; }
+  #loginModal .box .logo-wrap img { width: 108px; height: 108px; object-fit: contain; display: block; }
   .empty { text-align: center; color: var(--muted); padding: 30px 12px; font-size: 14px; }
   .muted { color: var(--muted); }
   .sec-title {
@@ -268,9 +287,45 @@
     <p>ศูนย์บริการสัตว์ทดลอง มหาวิทยาลัยสงขลานครินทร์ · Laboratory Animals Service Center (LASC), PSU
       <span id="verLabel" style="opacity:.75;font-size:12px;margin-left:6px"></span></p>
   </div>
-  <button id="installBtn" class="btn sm hidden" style="margin-left:auto;background:#fff;color:var(--primary-dark)"
+  <span class="sync-chip" id="cloudChip" style="margin-left:auto">☁ กำลังเชื่อมต่อ…</span>
+  <button id="updateBtn" class="btn sm" style="background:#fff;color:var(--primary-dark)"
+          title="ตรวจหาเวอร์ชันใหม่ และล้างแคชของแอปเพื่อโหลดไฟล์ล่าสุด" onclick="updateNow()">🔄 อัปเดต</button>
+  <button id="logoutBtn" class="btn sm hidden" style="background:#fff;color:var(--primary-dark)" onclick="doLogout()">🚪 ออกจากระบบ</button>
+  <button id="installBtn" class="btn sm hidden" style="background:#fff;color:var(--primary-dark)"
           onclick="installApp()">⬇ ติดตั้งแอป</button>
 </header>
+
+<div id="cloudBar" class="hidden" style="background:#fff4e5;border-bottom:1px solid #f0c987;padding:10px 24px;font-size:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+  <span id="cloudBarMsg">☁ <b>ยังไม่ได้เข้าสู่ระบบ</b> — ข้อมูลจะบันทึกเฉพาะในเครื่องนี้ และเลขที่ใบเสนอราคาอาจซ้ำกับเครื่องอื่น</span>
+  <button class="btn sm success" onclick="openLogin()">🔑 เข้าสู่ระบบ</button>
+  <button class="btn sm secondary" onclick="document.getElementById('cloudBar').classList.add('hidden')">ภายหลัง</button>
+</div>
+
+<div id="loginModal" class="hidden">
+  <div class="box">
+    <div class="logo-wrap"><img src="logo-lasc.png" alt="PSU:LASC"></div>
+    <h3 style="color:var(--primary-dark);text-align:center;margin-bottom:4px">เข้าสู่ระบบ</h3>
+    <p style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:16px">
+      ใช้อีเมลและรหัสผ่านเดียวกับระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ<br>เพื่อให้ข้อมูลและเลขที่ใบเสนอราคาซิงก์ทุกเครื่อง
+    </p>
+    <form onsubmit="doLogin(event)">
+      <label class="field">อีเมล
+        <input type="email" id="lg_email" required autocomplete="username" placeholder="you@psu.ac.th">
+      </label>
+      <label class="field" style="margin-top:10px">รหัสผ่าน
+        <input type="password" id="lg_pass" required autocomplete="current-password" placeholder="อย่างน้อย 6 ตัวอักษร">
+      </label>
+      <div id="lg_error" class="hidden" style="margin-top:10px;background:#fdecea;border:1px solid #f5c6cb;color:#9c0006;border-radius:8px;padding:9px 12px;font-size:13.5px"></div>
+      <div class="btn-row" style="margin-top:16px">
+        <button type="submit" class="btn success" id="lg_submit">🔑 เข้าสู่ระบบ</button>
+        <button type="button" class="btn secondary" onclick="document.getElementById('loginModal').classList.add('hidden')">ยกเลิก</button>
+      </div>
+    </form>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:12px">
+      ลืมรหัสผ่าน หรือยังไม่มีบัญชี — ติดต่อผู้ดูแลระบบเพื่อสร้าง/รีเซ็ตให้ (สมัครเองไม่ได้)
+    </p>
+  </div>
+</div>
 
 <div id="updateBar" class="hidden" style="background:#e2efda;border-bottom:1px solid #a9d08e;padding:10px 24px;font-size:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
   <span>🎉 <b>มีแอปเวอร์ชันใหม่พร้อมใช้งาน</b> — กดอัปเดตเพื่อใช้เวอร์ชันล่าสุด (ข้อมูลของคุณไม่หาย)</span>
@@ -364,7 +419,7 @@
 
   <div class="card">
     <div class="card-head"><h2>3) ข้อมูลโครงการและสัตว์ทดลอง</h2>
-      <span class="hint">ใช้เป็นฐานคำนวณจำนวนกรงและจำนวนวันเลี้ยงอัตโนมัติ</span></div>
+      <span class="hint">ใช้เป็นฐานคำนวณจำนวนวันเลี้ยงและจำนวนหน่วยอัตโนมัติ</span></div>
     <div class="card-body">
       <div class="grid grid-2">
         <label class="field">ชื่อโครงการ / ขอบเขตงาน <span class="req">*</span>
@@ -381,24 +436,14 @@
         <label class="field">จำนวนสัตว์ (ตัว)
           <input type="number" id="qAnimals" min="0" step="1" value="0" oninput="recalcHelper()">
         </label>
-        <label class="field">จำนวนตัว/กรง
-          <small id="densityHint">ตามมาตรฐานพื้นที่ขั้นต่ำ</small>
-          <input type="number" id="qPerCage" min="1" step="1" value="5" oninput="recalcHelper()">
-        </label>
-        <label class="field">จำนวนกรง (คำนวณ)
-          <input id="qCages" readonly>
-        </label>
         <label class="field">วันที่เริ่มเลี้ยง
           <input type="date" id="qStart" onchange="recalcHelper()">
         </label>
         <label class="field">วันที่สิ้นสุด
           <input type="date" id="qEnd" onchange="recalcHelper()">
         </label>
-        <label class="field">วันปรับสภาพ (Acclimatization)
-          <small>มาตรฐานทั่วไป 5–7 วัน</small>
-          <input type="number" id="qAcc" min="0" step="1" value="7" oninput="recalcHelper()">
-        </label>
-        <label class="field">จำนวนวันเลี้ยงรวม
+        <label class="field">จำนวนวันเลี้ยง (คำนวณ)
+          <small>นับรวมวันเริ่มและวันสิ้นสุด</small>
           <input id="qDays" readonly>
         </label>
       </div>
@@ -412,7 +457,7 @@
       <span class="hint">เลือกรายการที่ใช้ แล้วกดสร้าง ระบบจะคิดจำนวนหน่วยและราคาให้เอง</span>
     </div>
     <div class="card-body">
-      <div class="sec-title">ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง (คิดตามกรง-วัน / ตัว-วัน)</div>
+      <div class="sec-title">ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง (คิดตามตัว-วัน)</div>
       <div id="autoHusbandry" class="grid grid-2"></div>
       <div class="sec-title">ข. หัตถการ งานสัตวแพทย์ และบริการอื่น</div>
       <div id="autoProcedures" class="grid grid-2"></div>
@@ -573,8 +618,8 @@
         </table>
       </div>
       <p class="muted" style="font-size:12.5px;margin-top:10px">
-        <b>ฐานคำนวณ</b> — <code>cageDay</code> = จำนวนกรง × จำนวนวัน · <code>animalDay</code> = จำนวนตัว × จำนวนวัน ·
-        <code>animal</code> = จำนวนตัว · <code>perUse</code> = จำนวนครั้ง (กรอกเอง) · <code>fixed</code> = เหมาจ่าย 1 หน่วย<br>
+        <b>ฐานคำนวณ</b> — <code>animalDay</code> = จำนวนตัว × จำนวนวัน · <code>animal</code> = จำนวนตัว ·
+        <code>perUse</code> = จำนวนครั้ง (กรอกเอง) · <code>fixed</code> = เหมาจ่าย 1 หน่วย<br>
         <b>แสดงในตัวช่วย</b> — เลือกว่ารายการนี้จะไปโผล่ในกล่องติ๊กเลือกของขั้นตอนที่ 4 หมวดใด (หรือไม่แสดงเลย แต่ยังเลือกเพิ่มเองได้จากช่อง “เพิ่มจากอัตรา”)<br>
         <b>เฉพาะชนิดสัตว์</b> — ใส่รหัสชนิดสัตว์คั่นด้วยจุลภาค เช่น <code id="spKeyHint">mouse,rat</code> ระบบจะติ๊กให้อัตโนมัติเมื่อเลือกสัตว์ชนิดนั้น · เว้นว่าง = ใช้ได้ทุกชนิด
       </p>
@@ -605,9 +650,9 @@
   </div>
 
   <div class="card">
-    <div class="card-head"><h2>ชนิดสัตว์ทดลอง และเกณฑ์ความหนาแน่นต่อกรง</h2>
+    <div class="card-head"><h2>ชนิดสัตว์ทดลอง</h2>
       <div class="btn-row">
-        <span class="hint">ค่า “ตัว/กรง” ใช้คำนวณจำนวนกรงอัตโนมัติ</span>
+        <span class="hint">ใช้เป็นตัวเลือกในขั้นตอนที่ 3 และผูกกับอัตราค่าบริการ</span>
         <button class="btn secondary sm" onclick="addSpecies()">+ เพิ่มชนิดสัตว์</button>
       </div>
     </div>
@@ -615,7 +660,7 @@
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr>
           <th style="width:110px">รหัส (key)</th><th style="width:230px">ชื่อที่แสดง</th>
-          <th style="width:88px">ตัว/กรง</th><th>หมายเหตุมาตรฐานพื้นที่ขั้นต่ำ</th>
+          <th>หมายเหตุ / เกณฑ์มาตรฐานที่เกี่ยวข้อง</th>
           <th style="width:110px">ลำดับ</th><th style="width:44px"></th>
         </tr></thead>
         <tbody id="speciesBody"></tbody>
@@ -711,7 +756,6 @@
           <label class="field">ตำแหน่ง<input id="sPreparerPos"></label>
           <label class="field">ผู้อนุมัติ (ค่าตั้งต้น)<input id="sApprover"></label>
           <label class="field">ตำแหน่ง<input id="sApproverPos"></label>
-          <label class="field">วันปรับสภาพตั้งต้น (วัน)<input type="number" id="sAccDays" min="0"></label>
           <label class="field">พิมพ์สำเนาพร้อมต้นฉบับ
             <select id="sPrintCopy"><option value="yes">พิมพ์ 2 ฉบับ (ต้นฉบับ + สำเนา)</option><option value="no">พิมพ์เฉพาะต้นฉบับ</option></select>
           </label>
@@ -734,7 +778,7 @@
          สำหรับ iPhone/iPad ให้ใช้ปุ่มแชร์ <b>⎋</b> ของ Safari แล้วเลือก <b>“เพิ่มไปยังหน้าจอโฮม”</b></p>
       <div class="btn-row" style="margin-top:12px">
         <a class="btn secondary" href="วิธีติดตั้งแอป.html" target="_blank">📖 เปิดคู่มือการติดตั้งฉบับเต็ม</a>
-        <button class="btn ghost" onclick="checkForUpdate(true)">🔄 ตรวจหาเวอร์ชันใหม่</button>
+        <button class="btn ghost" onclick="updateNow()">🔄 ตรวจหาเวอร์ชันใหม่</button>
       </div>
       <p class="muted" style="font-size:12.5px;margin-top:10px">
         เปิดจากไฟล์ในเครื่องโดยตรง (ดับเบิลคลิก index.html) ใช้งานได้ครบทุกฟังก์ชัน แต่จะไม่มีปุ่มติดตั้ง
@@ -750,16 +794,18 @@
         <li><b>ตั้งค่าครั้งแรก</b> — ไปที่แท็บ <b>ตั้งค่าระบบ</b> กรอกข้อมูลหน่วยงาน ผู้ลงนาม รูปแบบเลขที่ และจำนวนวันยืนราคา แล้วกดบันทึก</li>
         <li><b>ปรับอัตราค่าบริการ</b> — ไปที่แท็บ <b>อัตราค่าบริการ</b> แก้ตัวเลขให้ตรงกับประกาศของศูนย์ฯ ที่มีผลบังคับใช้ พร้อมระบุเลขที่ประกาศและวันที่มีผล
             · เพิ่มบริการใหม่ด้วยปุ่ม <b>+ เพิ่มอัตรา</b> แล้วกำหนดหน่วย ฐานคำนวณ และชั้นอัตราทั้ง 3 ชั้น</li>
-        <li><b>ดูแลข้อมูลหลัก</b> — แท็บ <b>ข้อมูลหลัก</b> ใช้เพิ่ม/แก้/ลบ <i>ประเภทบริการ</i>, <i>ชนิดสัตว์ทดลองและจำนวนตัวต่อกรง</i> และ <i>หมวดของอัตรา</i>
+        <li><b>ดูแลข้อมูลหลัก</b> — แท็บ <b>ข้อมูลหลัก</b> ใช้เพิ่ม/แก้/ลบ <i>ประเภทบริการ</i>, <i>ชนิดสัตว์ทดลอง</i> และ <i>หมวดของอัตรา</i>
             ทุกอย่างจะไปอัปเดตตัวเลือกในหน้าออกใบเสนอราคาให้เองทันที</li>
-        <li><b>กรอกคำขอ</b> — แท็บ <b>ออกใบเสนอราคา</b> กรอกข้อมูลลูกค้า โครงการ ชนิดสัตว์ จำนวนตัว ช่วงวันที่ และวันปรับสภาพ ระบบคำนวณจำนวนกรงและจำนวนวันให้อัตโนมัติ</li>
+        <li><b>กรอกคำขอ</b> — แท็บ <b>ออกใบเสนอราคา</b> กรอกข้อมูลลูกค้า โครงการ ชนิดสัตว์ จำนวนตัว และช่วงวันที่เลี้ยง ระบบคำนวณจำนวนวันและจำนวนตัว-วันให้อัตโนมัติ</li>
         <li><b>สร้างรายการอัตโนมัติ</b> — ติ๊กเลือกรายการค่าเลี้ยงและหัตถการที่ใช้ กด <b>สร้างรายการอัตโนมัติ</b> ระบบจะใส่จำนวนหน่วยและราคาตามชั้นอัตราของผู้รับบริการให้เอง (แก้ไขรายแถวได้)</li>
         <li><b>บันทึกและออกเลขที่</b> — กด <b>บันทึกและออกเลขที่</b> ระบบออกเลขที่ใบเสนอราคาแบบเรียงลำดับไม่ซ้ำ และเก็บลงทะเบียนในเครื่อง</li>
         <li><b>พิมพ์และเชื่อมทะเบียน</b> — กด <b>พิมพ์ / บันทึกเป็น PDF</b> เพื่อออกเอกสาร A4 (ต้นฉบับ + สำเนา) และกด <b>คัดลอกแถวสำหรับทะเบียน SERVICE</b> เพื่อนำไปวางในไฟล์ <i>ระบบรับบริการวิจัยและทดสอบ</i></li>
       </ol>
       <div class="alert info" style="margin-top:14px">
-        ข้อมูลทั้งหมดถูกเก็บไว้ในเครื่องของผู้ใช้ (localStorage) ไม่ส่งออกนอกเครื่อง
-        แนะนำให้กด <b>สำรองข้อมูล</b> ในแท็บทะเบียนเป็นประจำ และเก็บไฟล์สำรองไว้บน OneDrive ของหน่วยงาน
+        <b>การเก็บข้อมูล:</b> ข้อมูลถูกบันทึกในเครื่องของผู้ใช้ (localStorage) เสมอ
+        และเมื่อ <b>เข้าสู่ระบบ</b> จะซิงก์ขึ้นคลาวด์ของศูนย์ฯ (Firebase โปรเจกต์เดียวกับระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ)
+        เพื่อให้ทุกเครื่องเห็นทะเบียนชุดเดียวกันและเลขที่ใบเสนอราคาไม่ซ้ำกัน — ถ้าไม่เข้าสู่ระบบ ข้อมูลจะอยู่เฉพาะในเครื่องนั้น
+        <br>แนะนำให้กด <b>สำรองข้อมูล</b> ในแท็บทะเบียนเป็นประจำ และเก็บไฟล์สำรองไว้บน OneDrive ของหน่วยงานเป็นชั้นที่สอง
       </div>
     </div>
   </div>
@@ -784,7 +830,7 @@
           <li>เอกสารระบบคุณภาพภายในของศูนย์ฯ — PSU-LASC/SOP MN-012 (การออกเลขที่เอกสารและ Study No.) และ S.MN-008/F-01 (แบบบันทึกรายละเอียดโครงการ)</li>
         </ul></div>
       </details>
-      <details class="ref"><summary>3. พื้นที่ขั้นต่ำต่อสัตว์ 1 ตัว — ใช้ตรวจสอบความหนาแน่นต่อกรง</summary>
+      <details class="ref"><summary>3. พื้นที่ขั้นต่ำต่อสัตว์ 1 ตัว (ใช้อ้างอิงการจัดสภาพการเลี้ยง)</summary>
         <div>
           <p class="muted" style="margin-bottom:8px">อ้างอิง Guide for the Care and Use of Laboratory Animals, 8th ed. — โปรดตรวจสอบกับฉบับที่มีผลบังคับใช้ในปัจจุบันก่อนใช้อ้างอิงในเอกสารสัญญา</p>
           <div class="tbl-wrap"><table class="tbl">
@@ -810,7 +856,7 @@
           </table></div>
         </div>
       </details>
-      <details class="ref"><summary>4. องค์ประกอบต้นทุนที่ควรสะท้อนในอัตราค่าเลี้ยงต่อกรง-วัน</summary>
+      <details class="ref"><summary>4. องค์ประกอบต้นทุนที่ควรสะท้อนในอัตราค่าเลี้ยงต่อตัว-วัน</summary>
         <div><ul class="plain">
           <li>ค่าอาหารสัตว์ทดลองเกรดมาตรฐาน และน้ำดื่มที่ผ่านการฆ่าเชื้อ</li>
           <li>วัสดุรองนอน วัสดุเสริมสภาวะแวดล้อม (environmental enrichment) และวัสดุสิ้นเปลืองประจำกรง</li>
@@ -880,31 +926,30 @@ const DEFAULT_SETTINGS = {
   tiers: ['ภายในมหาวิทยาลัย (นักวิจัย ม.อ.)', 'หน่วยงานภาครัฐ / สถาบันการศึกษา', 'ภาคเอกชน / บุคคลทั่วไป'],
   preparer: '', preparerPos: 'เจ้าหน้าที่ศูนย์บริการสัตว์ทดลอง',
   approver: '', approverPos: 'ผู้อำนวยการศูนย์บริการสัตว์ทดลอง',
-  accDays: 7,
   printCopy: 'yes',
   terms: [
     'ใบเสนอราคานี้ยืนราคาตามวันที่ระบุ และเป็นราคาโดยประมาณจากข้อมูลที่ผู้ขอรับบริการแจ้ง',
     'อัตราค่าบริการเป็นไปตามประกาศอัตราค่าบริการของศูนย์บริการสัตว์ทดลองที่มีผลบังคับใช้',
     'การให้บริการจะเริ่มได้เมื่อโครงการได้รับการรับรองจากคณะกรรมการกำกับดูแลการเลี้ยงและใช้สัตว์ของสถาบัน (IACUC) และมีเลขที่ใบอนุญาตใช้สัตว์ฯ ครบถ้วนแล้ว',
     'ผู้ขอรับบริการต้องส่งเอกสารประกอบให้ครบ ได้แก่ โครงร่างการวิจัย เอกสารรับรอง IACUC และเอกสารสารทดสอบ (CoA/SDS) ก่อนเริ่มงาน',
-    'ค่าบริการเลี้ยงสัตว์คิดตามจำนวนกรง-วันจริง รวมระยะปรับสภาพสัตว์ หากระยะเวลาเลี้ยงจริงเปลี่ยนแปลง ศูนย์ฯ จะปรับยอดตามการใช้บริการจริง',
+    'ค่าบริการเลี้ยงสัตว์คิดตามจำนวนตัว-วันจริง หากจำนวนสัตว์หรือระยะเวลาเลี้ยงจริงเปลี่ยนแปลง ศูนย์ฯ จะปรับยอดตามการใช้บริการจริง',
     'ราคานี้ยังไม่รวมค่าสัตว์ทดลอง ค่าขนส่งสัตว์ และค่าสารทดสอบ เว้นแต่ระบุไว้เป็นรายการในใบเสนอราคา',
     'กำหนดชำระเงินภายใน 30 วันนับจากวันที่ได้รับใบแจ้งหนี้ โดยโอนเข้าบัญชีที่ศูนย์ฯ แจ้ง',
     'กรณียกเลิกงานหลังเริ่มให้บริการแล้ว ศูนย์ฯ ขอสงวนสิทธิ์เรียกเก็บค่าใช้จ่ายตามที่เกิดขึ้นจริง'
   ].join('\n')
 };
 
-/* ฐานคำนวณ: cageDay = กรง x วัน, animalDay = ตัว x วัน, animal = ตัว, perUse = จำนวนครั้ง, fixed = 1 หน่วย */
+/* ฐานคำนวณ: animalDay = ตัว x วัน, animal = ตัว, perUse = จำนวนครั้ง, fixed = 1 หน่วย */
 const DEFAULT_RATES = [
-  { code:'HB-01', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูเมาส์ — กรงมาตรฐาน (open cage)', unit:'กรง-วัน', basis:'cageDay', r:[15,20,25], auto:'husbandry', species:['mouse'] },
-  { code:'HB-02', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูเมาส์ — ระบบกรงระบายอากาศเฉพาะ (IVC)', unit:'กรง-วัน', basis:'cageDay', r:[20,26,32], auto:'husbandry', species:['mouse'] },
-  { code:'HB-03', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูแรท — กรงมาตรฐาน (open cage)', unit:'กรง-วัน', basis:'cageDay', r:[20,26,33], auto:'husbandry', species:['rat'] },
-  { code:'HB-04', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูแรท — ระบบกรงระบายอากาศเฉพาะ (IVC)', unit:'กรง-วัน', basis:'cageDay', r:[26,34,42], auto:'husbandry', species:['rat'] },
-  { code:'HB-05', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูตะเภา', unit:'กรง-วัน', basis:'cageDay', r:[30,38,48], auto:'husbandry', species:['gpig'] },
+  { code:'HB-01', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูเมาส์ — กรงมาตรฐาน (open cage)', unit:'ตัว-วัน', basis:'animalDay', r:[3,4,5], auto:'husbandry', species:['mouse'] },
+  { code:'HB-02', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูเมาส์ — ระบบกรงระบายอากาศเฉพาะ (IVC)', unit:'ตัว-วัน', basis:'animalDay', r:[4,5,6.5], auto:'husbandry', species:['mouse'] },
+  { code:'HB-03', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูแรท — กรงมาตรฐาน (open cage)', unit:'ตัว-วัน', basis:'animalDay', r:[7,9,11], auto:'husbandry', species:['rat'] },
+  { code:'HB-04', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูแรท — ระบบกรงระบายอากาศเฉพาะ (IVC)', unit:'ตัว-วัน', basis:'animalDay', r:[9,11,14], auto:'husbandry', species:['rat'] },
+  { code:'HB-05', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูตะเภา', unit:'ตัว-วัน', basis:'animalDay', r:[15,19,24], auto:'husbandry', species:['gpig'] },
   { code:'HB-06', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลกระต่าย', unit:'ตัว-วัน', basis:'animalDay', r:[60,75,95], auto:'husbandry', species:['rabbit'] },
-  { code:'HB-07', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลแฮมสเตอร์', unit:'กรง-วัน', basis:'cageDay', r:[18,23,29], auto:'husbandry', species:['hamster'] },
-  { code:'HB-08', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าห้องแยกกักโรค / ห้องปรับสภาพสัตว์ (quarantine room)', unit:'กรง-วัน', basis:'cageDay', r:[18,23,29], auto:'husbandry', species:null },
-  { code:'HB-09', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าห้องเลี้ยงพิเศษสำหรับงานที่มีสารเสี่ยง / ระดับความปลอดภัยทางชีวภาพ 2', unit:'กรง-วัน', basis:'cageDay', r:[35,45,58], auto:'husbandry', species:null },
+  { code:'HB-07', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลแฮมสเตอร์', unit:'ตัว-วัน', basis:'animalDay', r:[5,6,7], auto:'husbandry', species:['hamster'] },
+  { code:'HB-08', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าห้องแยกกักโรค / ห้องปรับสภาพสัตว์ (quarantine room)', unit:'ตัว-วัน', basis:'animalDay', r:[4,5,6], auto:'husbandry', species:null },
+  { code:'HB-09', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าห้องเลี้ยงพิเศษสำหรับงานที่มีสารเสี่ยง / ระดับความปลอดภัยทางชีวภาพ 2', unit:'ตัว-วัน', basis:'animalDay', r:[7,9,12], auto:'husbandry', species:null },
 
   { code:'PR-01', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ป้อนสารทดสอบทางปาก (oral gavage)', unit:'ตัว-ครั้ง', basis:'perUse', r:[15,20,25], auto:'procedure' },
   { code:'PR-02', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ฉีดสารทดสอบ (IP / SC / IM / IV)', unit:'ตัว-ครั้ง', basis:'perUse', r:[15,20,25], auto:'procedure' },
@@ -936,15 +981,15 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const DEFAULT_SPECIES = [
-  { key:'mouse',     label:'หนูเมาส์ (Mouse)',      perCage:5, note:'พื้นที่ขั้นต่ำ 38.7–96.8 ตร.ซม./ตัว ตามน้ำหนัก' },
-  { key:'rat',       label:'หนูแรท (Rat)',          perCage:3, note:'พื้นที่ขั้นต่ำ 109.7–451.6 ตร.ซม./ตัว ตามน้ำหนัก' },
-  { key:'gpig',      label:'หนูตะเภา (Guinea pig)', perCage:2, note:'พื้นที่ขั้นต่ำ 387.1–651.6 ตร.ซม./ตัว' },
-  { key:'rabbit',    label:'กระต่าย (Rabbit)',      perCage:1, note:'เลี้ยงเดี่ยว พื้นที่ขั้นต่ำ 0.14–0.46 ตร.ม./ตัว' },
-  { key:'hamster',   label:'แฮมสเตอร์ (Hamster)',   perCage:4, note:'พื้นที่ขั้นต่ำตามน้ำหนักและสายพันธุ์' },
-  { key:'pig',       label:'สุกร (Pig)',            perCage:1, note:'ต้องประเมินพื้นที่คอกเป็นรายกรณี' },
-  { key:'dog',       label:'สุนัข (Dog)',           perCage:1, note:'ต้องประเมินพื้นที่คอกเป็นรายกรณี' },
-  { key:'zebrafish', label:'ปลาม้าลาย (Zebrafish)', perCage:20, note:'คิดตามตู้/แท็งก์ ปรับจำนวนต่อหน่วยตามระบบเลี้ยง' },
-  { key:'other',     label:'อื่น ๆ',                perCage:1, note:'ระบุรายละเอียดเพิ่มเติมในหมายเหตุ' }
+  { key:'mouse',     label:'หนูเมาส์ (Mouse)',      note:'พื้นที่ขั้นต่ำ 38.7–96.8 ตร.ซม./ตัว ตามน้ำหนัก' },
+  { key:'rat',       label:'หนูแรท (Rat)',          note:'พื้นที่ขั้นต่ำ 109.7–451.6 ตร.ซม./ตัว ตามน้ำหนัก' },
+  { key:'gpig',      label:'หนูตะเภา (Guinea pig)', note:'พื้นที่ขั้นต่ำ 387.1–651.6 ตร.ซม./ตัว' },
+  { key:'rabbit',    label:'กระต่าย (Rabbit)',      note:'เลี้ยงเดี่ยว พื้นที่ขั้นต่ำ 0.14–0.46 ตร.ม./ตัว' },
+  { key:'hamster',   label:'แฮมสเตอร์ (Hamster)',   note:'พื้นที่ขั้นต่ำตามน้ำหนักและสายพันธุ์' },
+  { key:'pig',       label:'สุกร (Pig)',            note:'ต้องประเมินพื้นที่คอกเป็นรายกรณี' },
+  { key:'dog',       label:'สุนัข (Dog)',           note:'ต้องประเมินพื้นที่คอกเป็นรายกรณี' },
+  { key:'zebrafish', label:'ปลาม้าลาย (Zebrafish)', note:'คิดตามตู้/แท็งก์ ปรับจำนวนต่อหน่วยตามระบบเลี้ยง' },
+  { key:'other',     label:'อื่น ๆ',                note:'ระบุรายละเอียดเพิ่มเติมในหมายเหตุ' }
 ];
 
 const DEFAULT_SERVICE_TYPES = [
@@ -987,6 +1032,7 @@ function load() {
     db.settings.tiers = DEFAULT_SETTINGS.tiers.slice();
   }
   if (!Array.isArray(db.rates) || db.rates.length === 0) db.rates = JSON.parse(JSON.stringify(DEFAULT_RATES));
+  migrateRates(db.rates);
   if (!Array.isArray(db.species) || db.species.length === 0) db.species = JSON.parse(JSON.stringify(DEFAULT_SPECIES));
   if (!Array.isArray(db.serviceTypes) || db.serviceTypes.length === 0) db.serviceTypes = DEFAULT_SERVICE_TYPES.slice();
   if (!Array.isArray(db.categories) || db.categories.length === 0) db.categories = DEFAULT_CATEGORIES.slice();
@@ -994,8 +1040,19 @@ function load() {
   if (!db.counters) db.counters = {};
   if (!Array.isArray(db.quotations)) db.quotations = [];
 }
+/* ระบบเลิกคิดค่าบริการแบบ “ต่อกรง” แล้ว — แปลงอัตราเก่าที่ยังเป็นกรง-วันให้เป็นตัว-วันโดยอัตโนมัติ
+   หมายเหตุ: แปลงเฉพาะหน่วยและฐานคำนวณ ไม่แตะตัวเลขอัตรา ผู้ดูแลต้องทบทวนตัวเลขเองเพราะความหมายเปลี่ยนไป */
+function migrateRates(list) {
+  if (!Array.isArray(list)) return;
+  list.forEach(r => {
+    if (r.basis === 'cageDay') r.basis = 'animalDay';
+    if (r.unit === 'กรง-วัน') r.unit = 'ตัว-วัน';
+  });
+}
+
 let storageWarned = false;
 function save() {
+  cloudPushMaster();   // ส่งข้อมูลหลักขึ้นคลาวด์ให้เครื่องอื่นด้วย (ไม่ทำอะไรถ้ายังไม่ได้ล็อกอิน)
   try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
   catch (e) {
     if (!storageWarned) {
@@ -1126,7 +1183,7 @@ function fillSettingsForm() {
   $('sTier0').value = s.tiers[0]; $('sTier1').value = s.tiers[1]; $('sTier2').value = s.tiers[2];
   $('sPreparer').value = s.preparer; $('sPreparerPos').value = s.preparerPos;
   $('sApprover').value = s.approver; $('sApproverPos').value = s.approverPos;
-  $('sAccDays').value = s.accDays; $('sPrintCopy').value = s.printCopy; $('sTerms').value = s.terms;
+  $('sPrintCopy').value = s.printCopy; $('sTerms').value = s.terms;
   $('sNextRun').value = nextRunFor(periodYearCE(todayIso()));
 }
 function readSettingsForm() {
@@ -1141,7 +1198,7 @@ function readSettingsForm() {
   s.tiers = [$('sTier0').value.trim(), $('sTier1').value.trim(), $('sTier2').value.trim()];
   s.preparer = $('sPreparer').value.trim(); s.preparerPos = $('sPreparerPos').value.trim();
   s.approver = $('sApprover').value.trim(); s.approverPos = $('sApproverPos').value.trim();
-  s.accDays = num($('sAccDays').value); s.printCopy = $('sPrintCopy').value; s.terms = $('sTerms').value;
+  s.printCopy = $('sPrintCopy').value; s.terms = $('sTerms').value;
 }
 function saveSettings() {
   readSettingsForm();
@@ -1162,7 +1219,7 @@ function renderRates() {
   ['thTier0','thTier1','thTier2'].forEach((id, i) => { $(id).textContent = db.settings.tiers[i]; });
   $('rateRef').value = db.meta.rateRef || '';
   $('rateEffective').value = db.meta.rateEffective || '';
-  const basisOpts = ['cageDay','animalDay','animal','perUse','fixed'];
+  const basisOpts = ['animalDay','animal','perUse','fixed'];
   const autoOpts = [['husbandry','ก. ค่าเลี้ยง'], ['procedure','ข. หัตถการ/อื่น ๆ'], ['', 'ไม่แสดง']];
   const body = $('ratesBody');
   body.innerHTML = db.rates.map((r, i) => `
@@ -1242,12 +1299,11 @@ function renderMaster() {
 
   // --- ชนิดสัตว์ ---
   $('speciesBody').innerHTML = db.species.length === 0
-    ? '<tr><td colspan="6" class="empty">ยังไม่มีชนิดสัตว์</td></tr>'
+    ? '<tr><td colspan="5" class="empty">ยังไม่มีชนิดสัตว์</td></tr>'
     : db.species.map((s, i) => `
       <tr>
         <td><input value="${esc(s.key)}" onchange="updSpecies(${i},'key',this.value)"></td>
         <td><input value="${esc(s.label)}" onchange="updSpecies(${i},'label',this.value)"></td>
-        <td class="num"><input class="num" type="number" min="1" step="1" value="${num(s.perCage) || 1}" onchange="updSpecies(${i},'perCage',this.value)"></td>
         <td><input value="${esc(s.note)}" onchange="updSpecies(${i},'note',this.value)"></td>
         <td class="ctr">${orderBtns('moveSpecies', i, db.species.length)}</td>
         <td class="ctr"><button class="btn danger-outline sm" onclick="delSpecies(${i})">✕</button></td>
@@ -1294,7 +1350,7 @@ function delServiceType(i) {
 function addSpecies() {
   let k = 'sp' + (db.species.length + 1);
   while (db.species.some(s => s.key === k)) k += 'x';
-  db.species.push({ key:k, label:'(ชนิดสัตว์ใหม่)', perCage:1, note:'' });
+  db.species.push({ key:k, label:'(ชนิดสัตว์ใหม่)', note:'' });
   afterMasterChange(); toast('เพิ่มชนิดสัตว์แล้ว — แก้รหัสและชื่อในแถวล่างสุด');
 }
 function updSpecies(i, field, v) {
@@ -1310,7 +1366,6 @@ function updSpecies(i, field, v) {
       if (Array.isArray(r.species)) r.species = r.species.map(x => x === old ? k : x);
     });
   }
-  else if (field === 'perCage') s.perCage = Math.max(1, Math.round(num(v)) || 1);
   else s[field] = String(v).trim();
   afterMasterChange();
   if ($('qSpecies').value === s.key) onSpeciesChange();
@@ -1394,34 +1449,25 @@ function onTierChange() { fillRatePicker(); renderAutoPanels(); }
 /* ================= ตัวช่วยคำนวณอัตโนมัติ ================= */
 function speciesInfo() {
   return db.species.find(s => s.key === $('qSpecies').value) || db.species[0] ||
-         { key:'', label:'-', perCage:1, note:'' };
+         { key:'', label:'-', note:'' };
 }
 function onSpeciesChange() {
-  const sp = speciesInfo();
-  $('qPerCage').value = sp.perCage;
-  $('densityHint').textContent = sp.note;
   renderAutoPanels(true);   // เปลี่ยนชนิดสัตว์ = เลือกรายการค่าเลี้ยงให้ใหม่ตามชนิดที่เลือก
   recalcHelper();
 }
 function helperValues() {
   const animals = Math.max(0, Math.round(num($('qAnimals').value)));
-  const perCage = Math.max(1, Math.round(num($('qPerCage').value)) || 1);
-  const cages = animals > 0 ? Math.ceil(animals / perCage) : 0;
-  const studyDays = daysBetween($('qStart').value, $('qEnd').value);
-  const acc = Math.max(0, Math.round(num($('qAcc').value)));
-  const days = studyDays > 0 ? studyDays + acc : acc;
-  return { animals, perCage, cages, studyDays, acc, days };
+  const days = daysBetween($('qStart').value, $('qEnd').value);
+  return { animals, days };
 }
 function recalcHelper() {
   const h = helperValues();
-  $('qCages').value = h.cages;
   $('qDays').value = h.days;
   const sp = speciesInfo();
-  let msg = `<b>ผลคำนวณอัตโนมัติ:</b> สัตว์ ${h.animals} ตัว ÷ ${h.perCage} ตัว/กรง = <b>${h.cages} กรง</b> · ` +
-            `ระยะทดลอง ${h.studyDays} วัน + ปรับสภาพ ${h.acc} วัน = <b>${h.days} วัน</b> · ` +
-            `รวม <b>${h.cages * h.days} กรง-วัน</b> / <b>${h.animals * h.days} ตัว-วัน</b><br>` +
-            `<span class="muted">มาตรฐานความหนาแน่น ${esc(sp.label)}: ${esc(sp.note)}</span>`;
-  if (h.studyDays <= 0 && ($('qStart').value || $('qEnd').value)) {
+  let msg = `<b>ผลคำนวณอัตโนมัติ:</b> ระยะเวลาเลี้ยง <b>${h.days} วัน</b> · ` +
+            `สัตว์ ${h.animals} ตัว × ${h.days} วัน = <b>${h.animals * h.days} ตัว-วัน</b>` +
+            (sp.note ? `<br><span class="muted">${esc(sp.label)}: ${esc(sp.note)}</span>` : '');
+  if (h.days <= 0 && ($('qStart').value || $('qEnd').value)) {
     msg += '<br><b style="color:#b9770e">⚠ ตรวจสอบช่วงวันที่: วันสิ้นสุดต้องไม่อยู่ก่อนวันเริ่มเลี้ยง</b>';
   }
   $('helperNote').innerHTML = msg;
@@ -1434,7 +1480,6 @@ function recalcHelper() {
 function computeQty(rate, h) {
   h = h || helperValues();
   switch (rate.basis) {
-    case 'cageDay':   return h.cages * h.days;
     case 'animalDay': return h.animals * h.days;
     case 'animal':    return h.animals;
     case 'fixed':     return 1;
@@ -1588,9 +1633,9 @@ function collectForm() {
     serviceType: $('qServiceType').value,
     species: $('qSpecies').value,
     speciesLabel: speciesInfo().label,
-    animals: h.animals, perCage: h.perCage, cages: h.cages,
+    animals: h.animals,
     start: $('qStart').value, end: $('qEnd').value,
-    accDays: h.acc, studyDays: h.studyDays, totalDays: h.days,
+    totalDays: h.days,
     items: JSON.parse(JSON.stringify(curItems)),
     billDisc: t.billDisc, vatOn: $('qVatOn').checked, vatRate: t.vatRate,
     sub: t.gross, itemDisc: t.itemDisc, after: t.after, vat: t.vat, grand: t.grand,
@@ -1612,7 +1657,7 @@ function validateForm() {
   if (totals().grand <= 0) errs.push('ยอดรวมทั้งสิ้นเป็น 0 — ตรวจสอบจำนวนหน่วยและราคาต่อหน่วย');
   return errs;
 }
-function saveQuotation() {
+async function saveQuotation() {
   const errs = validateForm();
   const warn = $('saveWarn');
   if (errs.length) {
@@ -1625,10 +1670,7 @@ function saveQuotation() {
   warn.style.display = 'none';
   const q = collectForm();
   if (!q.no) {
-    const y = periodYearCE(q.date);
-    const run = nextRunFor(y);
-    q.no = buildNo(y, run);
-    db.counters[String(y)] = run + 1;
+    q.no = await allocateNo(q.date);   // ล็อกอินอยู่ = จองเลขจากคลาวด์ ไม่ซ้ำข้ามเครื่อง
     $('qNo').value = q.no;
   }
   const idx = db.quotations.findIndex(x => x.id === q.id);
@@ -1638,6 +1680,7 @@ function saveQuotation() {
   $('editingBadge').style.display = ''; $('editingBadge').textContent = 'บันทึกแล้ว: ' + q.no;
   save(); renderList(); fillSettingsForm(); previewNo();
   toast('บันทึกเรียบร้อย — เลขที่ ' + q.no);
+  cloudPushQuotation(q);
 }
 function newQuotation() {
   if (curItems.length && !confirm('เริ่มใบเสนอราคาฉบับใหม่? ข้อมูลที่ยังไม่บันทึกจะหายไป')) return;
@@ -1654,7 +1697,6 @@ function newQuotation() {
   $('qSpecies').selectedIndex = 0;
   $('qAnimals').value = 0;
   $('qStart').value = ''; $('qEnd').value = '';
-  $('qAcc').value = s.accDays;
   $('qBillDisc').value = 0; $('qVatOn').checked = false;
   $('qTerms').value = s.terms;
   $('qPreparer').value = s.preparer; $('qPreparerPos').value = s.preparerPos;
@@ -1680,14 +1722,12 @@ function loadQuotation(id) {
   ensureOption($('qServiceType'), q.serviceType, q.serviceType);
   ensureOption($('qSpecies'), q.species, q.speciesLabel || q.species);
   $('qAnimals').value = q.animals || 0;
-  $('qPerCage').value = q.perCage || 1;
-  $('qStart').value = q.start || ''; $('qEnd').value = q.end || ''; $('qAcc').value = q.accDays || 0;
+  $('qStart').value = q.start || ''; $('qEnd').value = q.end || '';
   $('qBillDisc').value = q.billDisc || 0; $('qVatOn').checked = !!q.vatOn;
   $('qTerms').value = q.terms || ''; $('qPreparer').value = q.preparer || '';
   $('qPreparerPos').value = q.preparerPos || ''; $('qApprover').value = q.approver || '';
   $('qApproverPos').value = q.approverPos || ''; $('qInternal').value = q.internal || '';
   curItems = JSON.parse(JSON.stringify(q.items || []));
-  $('densityHint').textContent = speciesInfo().note;
   $('editingBadge').style.display = ''; $('editingBadge').textContent = 'กำลังแก้ไข: ' + q.no;
   $('saveWarn').style.display = 'none';
   fillRatePicker(); renderAutoPanels(); recalcHelper(); renderItems();
@@ -1710,7 +1750,7 @@ function deleteQuotation(id) {
   if (!confirm('ลบใบเสนอราคาเลขที่ ' + q.no + ' ออกจากทะเบียน?\nการลบไม่คืนเลขที่ให้ใช้ซ้ำ')) return;
   db.quotations = db.quotations.filter(x => x.id !== id);
   if (editingId === id) { editingId = null; $('editingBadge').style.display = 'none'; }
-  save(); renderList(); toast('ลบแล้ว');
+  save(); renderList(); cloudRemoveQuotation(id); toast('ลบแล้ว');
 }
 function isExpired(q) {
   return q.validUntil && q.validUntil < todayIso() &&
@@ -1783,8 +1823,7 @@ function docHtml(q, copyLabel) {
   const scope = [
     q.serviceType,
     q.speciesLabel + ' จำนวน ' + q.animals + ' ตัว',
-    q.cages ? ('ประมาณ ' + q.cages + ' กรง') : '',
-    q.totalDays ? ('ระยะเวลาเลี้ยงรวม ' + q.totalDays + ' วัน (รวมปรับสภาพ ' + q.accDays + ' วัน)') : '',
+    q.totalDays ? ('ระยะเวลาเลี้ยง ' + q.totalDays + ' วัน (รวม ' + (num(q.animals) * num(q.totalDays)) + ' ตัว-วัน)') : '',
     (q.start && q.end) ? (thaiDate(q.start) + ' ถึง ' + thaiDate(q.end)) : ''
   ].filter(Boolean).join(' · ');
 
@@ -1904,11 +1943,11 @@ function download(name, content, type) {
 function exportCsv() {
   const head = ['เลขที่ใบเสนอราคา','วันที่','ยืนราคาถึง','สถานะ','เลขที่รับบริการ','Study No.','ประเภทผู้รับบริการ',
     'ผู้ขอรับบริการ','หน่วยงาน','ผู้ประสานงาน','โทรศัพท์','อีเมล','โครงการ','ประเภทบริการ','ชนิดสัตว์',
-    'จำนวนสัตว์ (ตัว)','จำนวนกรง','จำนวนวันรวม','รวมเป็นเงิน','ส่วนลดรวม','ภาษีมูลค่าเพิ่ม','ยอดรวมทั้งสิ้น'];
+    'จำนวนสัตว์ (ตัว)','จำนวนวันเลี้ยง','รวมเป็นเงิน','ส่วนลดรวม','ภาษีมูลค่าเพิ่ม','ยอดรวมทั้งสิ้น'];
   const lines = [head.join(',')].concat(db.quotations.map(q => [
     q.no, q.date, q.validUntil, q.status, q.serviceNo, q.studyNo, q.tierName,
     q.custName, q.custOrg, q.custContact, q.custPhone, q.custEmail, q.project, q.serviceType, q.speciesLabel,
-    q.animals, q.cages, q.totalDays, num(q.sub).toFixed(2), (num(q.itemDisc) + num(q.billDisc)).toFixed(2),
+    q.animals, q.totalDays, num(q.sub).toFixed(2), (num(q.itemDisc) + num(q.billDisc)).toFixed(2),
     num(q.vat).toFixed(2), num(q.grand).toFixed(2)
   ].map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')));
   download('LASC-quotations-' + todayIso() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
@@ -1932,6 +1971,11 @@ function importJson(ev) {
       renderRates(); renderMaster(); fillRatePicker();
       renderAutoPanels(); renderList(); previewNo();
       toast('กู้คืนข้อมูลเรียบร้อยแล้ว');
+      // ถ้าล็อกอินอยู่ ให้ส่งข้อมูลที่กู้คืนขึ้นคลาวด์ด้วย เพื่อให้ทุกเครื่องตรงกัน
+      if (cloudReady()) {
+        db.quotations.forEach(q => cloudPushQuotation(q));
+        cloudPushMaster();
+      }
     } catch (e) { alert('นำเข้าไม่สำเร็จ: ' + e.message); }
     ev.target.value = '';
   };
@@ -1964,8 +2008,244 @@ function init() {
 }
 document.addEventListener('DOMContentLoaded', init);
 
+/* =====================================================================
+   Cloud sync (Firebase Realtime Database)
+   ใช้โปรเจกต์ Firebase เดียวกับ “ระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ”
+   จึงใช้อีเมล/รหัสผ่านชุดเดียวกันได้ และเก็บข้อมูลแยกไว้ใต้ data/quotation
+   ===================================================================== */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAdC4jcKj8GBEWR1lOFDZQA_Y90M4FXNt8",
+  authDomain: "psu-lasc-animal.firebaseapp.com",
+  databaseURL: "https://psu-lasc-animal-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "psu-lasc-animal",
+  storageBucket: "psu-lasc-animal.firebasestorage.app",
+  messagingSenderId: "726169505667",
+  appId: "1:726169505667:web:a5f7401be7ed1e809f30b6"
+};
+
+const CLOUD_ROOT = 'data/quotation';         // แยกจาก data/projects ของแอปตรวจติดตามสัตว์
+const APP_URL = 'https://kwanchanokd.github.io/psu-lasc-quotation/';
+
+let fb = null;               // ฟังก์ชันจาก Firebase SDK
+let cloudUser = null;        // ผู้ใช้ที่ล็อกอินอยู่
+let applyingSnapshot = false;// กันไม่ให้ข้อมูลที่รับมาย้อนกลับขึ้นคลาวด์ซ้ำ
+let masterPushTimer = null;
+let firstSyncDone = false;
+
+function setCloudChip(state, text) {
+  const chip = $('cloudChip');
+  if (!chip) return;
+  chip.className = 'sync-chip' + (state ? ' ' + state : '');
+  chip.textContent = text;
+  $('logoutBtn').classList.toggle('hidden', !cloudUser);
+}
+
+/* ---------- เข้าสู่ระบบ / ออกจากระบบ ---------- */
+function openLogin() {
+  if (location.protocol === 'file:') {
+    alert('⚠ ขณะนี้คุณเปิดแอปจากไฟล์ในเครื่องโดยตรง ซึ่งเข้าสู่ระบบไม่ได้\n\n' +
+          'กรุณาเปิดแอปจากที่อยู่นี้แทน:\n' + APP_URL + '\n\n(กด OK เพื่อเปิดให้อัตโนมัติ)');
+    window.open(APP_URL, '_blank');
+    return;
+  }
+  $('lg_error').classList.add('hidden');
+  $('lg_pass').value = '';
+  $('loginModal').classList.remove('hidden');
+  setTimeout(() => $('lg_email').focus(), 50);
+}
+const LOGIN_ERRORS = {
+  'auth/invalid-email': 'รูปแบบอีเมลไม่ถูกต้อง',
+  'auth/user-not-found': 'ไม่พบบัญชีนี้ในระบบ — ติดต่อผู้ดูแลระบบเพื่อสร้างบัญชีให้',
+  'auth/wrong-password': 'รหัสผ่านไม่ถูกต้อง',
+  'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+  'auth/user-disabled': 'บัญชีนี้ถูกระงับการใช้งาน',
+  'auth/too-many-requests': 'ลองผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่',
+  'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาตรวจสอบสัญญาณ'
+};
+async function doLogin(ev) {
+  ev.preventDefault();
+  if (!fb) return;
+  const btn = $('lg_submit'), errBox = $('lg_error');
+  btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ…';
+  errBox.classList.add('hidden');
+  try {
+    await fb.signIn(fb.auth, $('lg_email').value.trim(), $('lg_pass').value);
+    $('loginModal').classList.add('hidden');
+  } catch (e) {
+    let msg = LOGIN_ERRORS[e.code];
+    if (!msg && (e.name === 'SecurityError' || e.code === 18)) {
+      msg = 'เบราว์เซอร์บล็อกการเข้าสู่ระบบ — กรุณาเปิดแอปจาก ' + APP_URL + ' และอย่าใช้โหมดไม่ระบุตัวตน';
+    }
+    errBox.textContent = msg || ('เข้าสู่ระบบไม่สำเร็จ: ' + (e.code || e.name || '') + ' ' + (e.message || ''));
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = '🔑 เข้าสู่ระบบ';
+    $('lg_pass').value = '';
+  }
+}
+async function doLogout() {
+  if (!fb || !cloudUser) return;
+  if (!confirm('ออกจากระบบ?\n\nข้อมูลที่ซิงก์แล้วยังอยู่ในเครื่องนี้ แต่จะหยุดซิงก์กับเครื่องอื่นจนกว่าจะเข้าสู่ระบบใหม่')) return;
+  await fb.signOut(fb.auth);
+}
+
+/* ---------- ส่งข้อมูลขึ้นคลาวด์ ---------- */
+function cloudReady() { return !!(fb && cloudUser && !applyingSnapshot); }
+
+function masterPayload() {
+  return {
+    settings: db.settings, rates: db.rates, species: db.species,
+    serviceTypes: db.serviceTypes, categories: db.categories, meta: db.meta,
+    updatedAt: new Date().toISOString()
+  };
+}
+/* ข้อมูลหลัก (ตั้งค่า/อัตรา/ชนิดสัตว์/ประเภทบริการ/หมวด) — หน่วงไว้เล็กน้อยเพื่อไม่ให้เขียนถี่เกินไป */
+function cloudPushMaster() {
+  if (!cloudReady()) return;
+  clearTimeout(masterPushTimer);
+  masterPushTimer = setTimeout(async () => {
+    try {
+      await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'), masterPayload());
+      setCloudChip('ok', '☁ ซิงก์แล้ว · ' + (cloudUser.email || ''));
+    } catch (e) {
+      setCloudChip('err', '⚠ บันทึกข้อมูลหลักขึ้นคลาวด์ไม่สำเร็จ — ข้อมูลยังอยู่ในเครื่อง');
+    }
+  }, 800);
+}
+async function cloudPushQuotation(q) {
+  if (!cloudReady()) return;
+  try {
+    setCloudChip('', '☁ กำลังบันทึกขึ้นคลาวด์…');
+    await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/quotations/' + q.id), q);
+    await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/updatedAt'), new Date().toISOString());
+    setCloudChip('ok', '☁ ซิงก์แล้ว · ' + (cloudUser.email || ''));
+  } catch (e) {
+    setCloudChip('err', '⚠ บันทึกขึ้นคลาวด์ไม่สำเร็จ — ข้อมูลยังอยู่ในเครื่อง');
+  }
+}
+async function cloudRemoveQuotation(id) {
+  if (!cloudReady()) return;
+  try { await fb.remove(fb.ref(fb.rtdb, CLOUD_ROOT + '/quotations/' + id)); } catch (e) {}
+}
+
+/* ---------- จองเลขที่ใบเสนอราคาแบบไม่ซ้ำข้ามเครื่อง ---------- */
+async function allocateNo(dateIso) {
+  const y = periodYearCE(dateIso), key = String(y);
+  if (fb && cloudUser) {
+    try {
+      const localNext = Math.max(1, num(db.counters[key]) || 1);
+      const res = await fb.runTransaction(
+        fb.ref(fb.rtdb, CLOUD_ROOT + '/counters/' + key),
+        (cur) => (cur == null ? localNext : cur + 1)   // ค่าในคลาวด์ = เลขล่าสุดที่ถูกใช้ไปแล้ว
+      );
+      let run = num(res.snapshot.val()) || localNext;
+      const used = new Set(db.quotations.map(x => x.no));
+      if (used.has(buildNo(y, run))) {                 // กันชนกับเลขที่นำเข้ามาจากไฟล์สำรอง
+        while (used.has(buildNo(y, run))) run++;
+        await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/counters/' + key), run);
+      }
+      db.counters[key] = run + 1;
+      return buildNo(y, run);
+    } catch (e) {
+      setCloudChip('err', '⚠ จองเลขที่จากคลาวด์ไม่สำเร็จ — ใช้เลขลำดับในเครื่องแทน');
+    }
+  }
+  const run = nextRunFor(y);
+  db.counters[key] = run + 1;
+  return buildNo(y, run);
+}
+
+/* ---------- รับข้อมูลจากคลาวด์มาใช้ในเครื่อง ---------- */
+function applyCloudQuotations(remote) {
+  applyingSnapshot = true;
+  try {
+    const list = remote ? Object.keys(remote).map(k => remote[k]) : [];
+    list.forEach(q => { if (!Array.isArray(q.items)) q.items = []; });
+    list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    db.quotations = list;
+    save();
+    renderList();
+  } finally { applyingSnapshot = false; }
+}
+function applyCloudMaster(m) {
+  if (!m) return;
+  applyingSnapshot = true;
+  try {
+    if (m.settings) db.settings = Object.assign({}, DEFAULT_SETTINGS, m.settings);
+    if (Array.isArray(m.rates) && m.rates.length) { db.rates = m.rates; migrateRates(db.rates); }
+    if (Array.isArray(m.species) && m.species.length) db.species = m.species;
+    if (Array.isArray(m.serviceTypes) && m.serviceTypes.length) db.serviceTypes = m.serviceTypes;
+    if (Array.isArray(m.categories) && m.categories.length) db.categories = m.categories;
+    if (m.meta) db.meta = m.meta;
+    save();
+    fillTierSelect(); fillStaticSelects(); renderRates(); renderMaster();
+    fillRatePicker(); renderAutoPanels(); recalcTotals();
+    // ไม่เขียนทับฟอร์มตั้งค่าขณะที่ผู้ใช้กำลังแก้ไขอยู่หน้านั้น
+    if (!$('page-settings').classList.contains('active')) fillSettingsForm();
+  } finally { applyingSnapshot = false; }
+}
+
+/* ---------- เรียกโดย module script เมื่อโหลด Firebase SDK เสร็จ ---------- */
+window.onFirebaseReady = function (api) {
+  fb = api;
+  if (location.protocol === 'file:') {
+    setCloudChip('err', '⚠ เปิดจากไฟล์ในเครื่อง — ซิงก์คลาวด์ไม่ได้');
+    $('cloudBarMsg').innerHTML =
+      '⚠ <b>คุณเปิดแอปจากไฟล์ในเครื่อง</b> — เข้าสู่ระบบและซิงก์ข้อมูลไม่ได้ ' +
+      'กรุณาเปิดจาก <a href="' + APP_URL + '"><b>' + APP_URL + '</b></a> แทน';
+    $('cloudBar').classList.remove('hidden');
+    return;
+  }
+  setCloudChip('', '☁ ยังไม่ได้เข้าสู่ระบบ');
+  fb.onAuthStateChanged(fb.auth, async (user) => {
+    cloudUser = user;
+    if (!user) {
+      firstSyncDone = false;
+      setCloudChip('', '☁ ยังไม่ได้เข้าสู่ระบบ');
+      $('cloudBar').classList.remove('hidden');
+      return;
+    }
+    $('cloudBar').classList.add('hidden');
+    setCloudChip('', '☁ กำลังซิงก์ข้อมูล…');
+    try {
+      // ครั้งแรกที่ล็อกอิน: อัปโหลดใบเสนอราคาที่มีเฉพาะในเครื่องนี้ขึ้นคลาวด์ (ไม่ทับของเดิม)
+      const snap = await fb.get(fb.ref(fb.rtdb, CLOUD_ROOT + '/quotations'));
+      const remote = snap.exists() ? snap.val() : null;
+      const remoteIds = new Set(remote ? Object.keys(remote) : []);
+      const localOnly = db.quotations.filter(q => !remoteIds.has(q.id));
+      for (const q of localOnly) await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/quotations/' + q.id), q);
+      if (localOnly.length) toast('อัปโหลดใบเสนอราคาในเครื่อง ' + localOnly.length + ' ฉบับขึ้นคลาวด์เรียบร้อย');
+
+      // ข้อมูลหลัก: ถ้าคลาวด์ยังว่าง ให้ส่งของเครื่องนี้ขึ้นไปเป็นชุดตั้งต้น
+      const mSnap = await fb.get(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'));
+      if (!mSnap.exists()) await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'), masterPayload());
+
+      // ติดตามการเปลี่ยนแปลงแบบเรียลไทม์
+      fb.onValue(fb.ref(fb.rtdb, CLOUD_ROOT + '/quotations'), (s) => {
+        applyCloudQuotations(s.exists() ? s.val() : null);
+        setCloudChip('ok', '☁ ซิงก์แล้ว · ' + (user.email || ''));
+        if (!firstSyncDone) {
+          firstSyncDone = true;
+          toast('เชื่อมต่อคลาวด์แล้ว — ข้อมูลและเลขที่ใบเสนอราคาจะซิงก์ทุกเครื่องอัตโนมัติ');
+        }
+      }, onCloudDenied);
+      fb.onValue(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'), (s) => {
+        if (s.exists()) applyCloudMaster(s.val());
+      }, () => {});
+    } catch (e) {
+      setCloudChip('err', '⚠ เชื่อมต่อคลาวด์ไม่สำเร็จ');
+    }
+  });
+};
+function onCloudDenied() {
+  setCloudChip('err', '⚠ บัญชีนี้ยังไม่ได้รับสิทธิ์เข้าถึงข้อมูล');
+  alert('บัญชีนี้เข้าสู่ระบบได้ แต่ยังไม่ได้รับสิทธิ์เข้าถึงข้อมูลใบเสนอราคา\n\n' +
+        'กรุณาแจ้งผู้ดูแลระบบให้เพิ่ม User UID ของคุณไว้ใต้ allowed ในฐานข้อมูล ' +
+        'และตรวจว่ากฎความปลอดภัยครอบคลุมเส้นทาง data/quotation แล้ว');
+}
+
 /* ================= PWA: ติดตั้งลงเครื่อง / อัปเดตเวอร์ชัน / ใช้งานออฟไลน์ ================= */
-const APP_VERSION = '1.0.0 (27 ส.ค. 2569)';
+const APP_VERSION = '1.2.1 (27 ส.ค. 2569)';
 let deferredInstall = null;
 let swRegistration = null;
 let reloadingForUpdate = false;
@@ -1976,6 +2256,28 @@ function applyUpdate() {
   const waiting = swRegistration && swRegistration.waiting;
   if (waiting) waiting.postMessage('SKIP_WAITING');   // controllerchange จะสั่ง reload ให้เอง
   else location.reload();
+}
+
+/* ปุ่ม 🔄 อัปเดต — บังคับให้ได้ไฟล์เวอร์ชันล่าสุดแน่ ๆ
+   ลำดับ: ใช้ตัวที่ดาวน์โหลดรออยู่ → ตรวจหาใหม่จากเซิร์ฟเวอร์ → ล้างแคชของแอปแล้วโหลดใหม่
+   (ล้างเฉพาะแคชไฟล์หน้าเว็บ ไม่แตะข้อมูลใบเสนอราคาที่บันทึกไว้) */
+async function updateNow() {
+  if (curItems.length && !editingId &&
+      !confirm('ตรวจหาเวอร์ชันใหม่และโหลดหน้าใหม่?\n\nใบเสนอราคาที่กำลังกรอกอยู่แต่ยังไม่ได้กดบันทึกจะหายไป')) return;
+
+  if (swRegistration && swRegistration.waiting) { applyUpdate(); return; }
+  toast('กำลังตรวจหาเวอร์ชันใหม่…');
+  if (swRegistration) {
+    try { await swRegistration.update(); } catch (e) {}
+    if (swRegistration.waiting) { applyUpdate(); return; }
+  }
+  try {
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch (e) {}
+  location.reload();
 }
 
 async function checkForUpdate(manual) {
@@ -2035,6 +2337,39 @@ async function installApp() {
   deferredInstall = null;
   document.getElementById('installBtn').classList.add('hidden');
 }
+</script>
+
+<script type="module">
+/* โหลด Firebase SDK แล้วส่งฟังก์ชันที่ต้องใช้กลับไปให้สคริปต์หลัก */
+(async () => {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || !cfg.databaseURL) return;   // ยังไม่ได้ตั้งค่า = ใช้งานแบบเก็บในเครื่องอย่างเดียว
+  const V = 'https://www.gstatic.com/firebasejs/10.12.5/';
+  try {
+    const [appMod, authMod, dbMod] = await Promise.all([
+      import(V + 'firebase-app.js'),
+      import(V + 'firebase-auth.js'),
+      import(V + 'firebase-database.js')
+    ]);
+    const app = appMod.initializeApp(cfg);
+    const auth = authMod.getAuth(app);
+    // จำการเข้าสู่ระบบไว้ — ถ้าเบราว์เซอร์ไม่อนุญาต (เช่นเปิดจากไฟล์ในเครื่อง) ให้ทำงานต่อได้
+    try { await authMod.setPersistence(auth, authMod.browserLocalPersistence); } catch (e) {}
+    window.onFirebaseReady({
+      auth,
+      rtdb: dbMod.getDatabase(app),
+      signIn: authMod.signInWithEmailAndPassword,
+      signOut: authMod.signOut,
+      onAuthStateChanged: authMod.onAuthStateChanged,
+      ref: dbMod.ref, set: dbMod.set, get: dbMod.get,
+      onValue: dbMod.onValue, remove: dbMod.remove,
+      runTransaction: dbMod.runTransaction
+    });
+  } catch (e) {
+    const chip = document.getElementById('cloudChip');
+    if (chip) { chip.className = 'sync-chip err'; chip.textContent = '⚠ โหลดระบบคลาวด์ไม่สำเร็จ (ใช้งานแบบออฟไลน์ได้ตามปกติ)'; }
+  }
+})();
 </script>
 </body>
 </html>
