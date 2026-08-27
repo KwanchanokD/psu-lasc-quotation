@@ -1,0 +1,17 @@
+{
+  "name": "ระบบออกใบเสนอราคาอัตโนมัติ — งานบริการเลี้ยงสัตว์ทดลอง PSU:LASC",
+  "short_name": "LASC ใบเสนอราคา",
+  "description": "ออกใบเสนอราคาค่าบริการเลี้ยงและใช้สัตว์ทดลองตามมาตรฐาน คำนวณกรง-วัน หัตถการ และภาษีอัตโนมัติ พร้อมทะเบียนใบเสนอราคา — Laboratory Animals Service Center, Prince of Songkla University",
+  "lang": "th",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#1a5c9e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

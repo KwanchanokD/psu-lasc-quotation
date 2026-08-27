@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบออกใบเสนอราคาอัตโนมัติ — บริการเลี้ยงสัตว์ทดลองตามมาตรฐาน</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a5c9e">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PSU:LASC QT">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a5c9e;
+    --primary-dark: #124a82;
+    --primary-light: #e8f1fa;
+    --accent: #0e7c66;
+    --danger: #c0392b;
+    --warning: #b9770e;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --muted: #7f8c8d;
+    --border: #dfe6ee;
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Sarabun', 'Leelawadee UI', 'Tahoma', sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 15px; line-height: 1.6;
+  }
+  header.app-header {
+    background:
+      radial-gradient(900px 200px at 88% -40%, rgba(255,255,255,.20), transparent 70%),
+      linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: #fff; padding: 16px 24px;
+    display: flex; align-items: center; gap: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    border-bottom: 3px solid var(--accent);
+  }
+  header.app-header .logo {
+    background: #fff; border-radius: 12px;
+    width: 90px; height: 60px; padding: 6px; flex-shrink: 0;
+    box-shadow: 0 2px 10px rgba(0,0,0,.22);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  /* ไฟล์โลโก้เป็นภาพจัตุรัส 500x500 ตัวสัญลักษณ์อยู่ y 25–296 ข้อความอยู่ 305–381 ที่เหลือเป็นพื้นที่ว่าง
+     กล่องนี้กว้าง 78 สูง 48 (= 61.5% ของภาพ) จึงเห็นเฉพาะตราสัญลักษณ์เต็ม ๆ ไม่มีขอบขาวส่วนเกิน */
+  header.app-header .logo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  header.app-header h1 { font-size: 18px; font-weight: 600; }
+  header.app-header p { font-size: 12.5px; opacity: .85; }
+
+  nav.tabs {
+    background: #fff; border-bottom: 1px solid var(--border);
+    display: flex; gap: 2px; padding: 0 16px; overflow-x: auto;
+    position: sticky; top: 0; z-index: 30;
+  }
+  nav.tabs button {
+    background: none; border: none; border-bottom: 3px solid transparent;
+    padding: 12px 16px; font-family: inherit; font-size: 14.5px; font-weight: 500;
+    color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  nav.tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+  nav.tabs button:hover { color: var(--primary-dark); }
+
+  .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 80px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    margin-bottom: 18px; overflow: hidden;
+  }
+  .card-head {
+    padding: 12px 18px; background: var(--primary-light);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .card-head h2 { font-size: 15.5px; font-weight: 600; color: var(--primary-dark); }
+  .card-head .hint { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+  .card-body { padding: 18px; }
+
+  .grid { display: grid; gap: 13px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+  label.field { display: block; font-size: 13.5px; font-weight: 500; }
+  label.field span.req { color: var(--danger); }
+  label.field small { display:block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  label.field input, label.field select, label.field textarea {
+    display: block; width: 100%; margin-top: 4px; padding: 8px 11px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: inherit; font-size: 14.5px; background: #fff; color: var(--text);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  label.field input:focus, label.field select:focus, label.field textarea:focus {
+    outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,92,158,.12);
+  }
+  input[readonly], input:disabled { background: #f2f5f8; color: #5b6b7a; }
+  textarea { resize: vertical; min-height: 62px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border: none; border-radius: 8px;
+    font-family: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer;
+    background: var(--primary); color: #fff; text-decoration: none;
+    transition: background .15s, transform .05s;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn:active { transform: translateY(1px); }
+  .btn.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .btn.secondary:hover { background: var(--primary-light); }
+  .btn.success { background: var(--accent); }
+  .btn.success:hover { background: #0a614f; }
+  .btn.ghost { background: #fff; color: var(--muted); border: 1px solid var(--border); }
+  .btn.ghost:hover { background: #f2f5f8; color: var(--text); }
+  .btn.danger-outline { background: #fff; color: var(--danger); border: 1px solid var(--danger); }
+  .btn.danger-outline:hover { background: #fdf0ee; }
+  .btn.sm { padding: 5px 11px; font-size: 13px; }
+  .btn-row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+  table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 7px 9px; vertical-align: middle; }
+  table.tbl th { background: #eef3f8; font-weight: 600; color: var(--primary-dark); text-align: center; font-size: 13px; }
+  table.tbl td.num, table.tbl th.num { text-align: right; }
+  table.tbl td.ctr { text-align: center; }
+  table.tbl tbody tr:hover { background: #fafcfe; }
+  table.tbl input, table.tbl select, table.tbl textarea {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    font-family: inherit; font-size: 13.8px; padding: 4px 5px; border-radius: 6px; color: inherit;
+  }
+  table.tbl input:focus, table.tbl select:focus, table.tbl textarea:focus {
+    outline: none; background: #fff; border-color: var(--primary);
+  }
+  table.tbl input.num { text-align: right; }
+  .tbl-wrap { overflow-x: auto; }
+
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+  }
+  .b-draft { background: #eceff1; color: #546e7a; }
+  .b-issued { background: #e3f0fb; color: #1a5c9e; }
+  .b-accept { background: #e2f4ee; color: #0e7c66; }
+  .b-reject { background: #fdeceb; color: #c0392b; }
+  .b-expire { background: #fdf3e2; color: #b9770e; }
+
+  .alert {
+    padding: 11px 15px; border-radius: 8px; font-size: 13.5px;
+    border-left: 4px solid; margin-bottom: 14px;
+  }
+  .alert.warn { background: #fdf7ec; border-color: var(--warning); color: #7a4f06; }
+  .alert.info { background: var(--primary-light); border-color: var(--primary); color: #113f6d; }
+  .alert.ok { background: #e8f6f1; border-color: var(--accent); color: #0a5c4a; }
+
+  .totals { max-width: 420px; margin-left: auto; font-size: 14.5px; }
+  .totals div.line { display: flex; justify-content: space-between; padding: 5px 0; }
+  .totals div.line.grand {
+    border-top: 2px solid var(--primary); margin-top: 6px; padding-top: 9px;
+    font-size: 17px; font-weight: 700; color: var(--primary-dark);
+  }
+  .totals input { width: 110px; text-align: right; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; }
+  .stat {
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; border-left: 4px solid var(--primary);
+  }
+  .stat .v { font-size: 22px; font-weight: 700; color: var(--primary-dark); }
+  .stat .l { font-size: 12.5px; color: var(--muted); }
+
+  .hidden { display: none !important; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 12px; font-size: 14px; }
+  .muted { color: var(--muted); }
+  .sec-title {
+    font-size: 14px; font-weight: 600; color: var(--primary-dark);
+    border-left: 4px solid var(--primary); padding-left: 9px; margin: 18px 0 10px;
+  }
+  .sec-title:first-child { margin-top: 0; }
+  details.ref { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; background:#fff; }
+  details.ref > summary { padding: 10px 14px; cursor: pointer; font-weight: 500; font-size: 14px; color: var(--primary-dark); }
+  details.ref > div { padding: 0 14px 14px; font-size: 13.5px; }
+  ul.plain { padding-left: 20px; }
+  ul.plain li { margin-bottom: 5px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: #2c3e50; color: #fff; padding: 11px 22px; border-radius: 999px;
+    font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity .2s, bottom .2s;
+  }
+  .toast.show { opacity: 1; bottom: 36px; }
+
+  /* ---------- Print (ใบเสนอราคา A4) ---------- */
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
+    body { background: #fff; font-size: 13px; }
+    header.app-header, nav.tabs, .container, .toast { display: none !important; }
+    #printArea { display: block !important; }
+    .qt-doc { page-break-after: always; }
+    .qt-doc:last-child { page-break-after: auto; }
+  }
+  .qt-doc { color: #000; font-size: 13.2px; line-height: 1.5; position: relative; }
+  /* ตราสัญลักษณ์บนหัวจดหมาย — ครอบตัดพื้นที่ว่างด้านล่างของไฟล์ภาพออก */
+  /* หัวจดหมายใช้โลโก้เต็ม (ตราสัญลักษณ์ + ชื่อ + คำบรรยาย) ตัดเฉพาะพื้นที่ว่างด้านล่างออก 21.6% */
+  .qt-logo { width: 96px; height: 75px; overflow: hidden; flex: none; }
+  .qt-logo img { width: 96px; height: 96px; object-fit: contain; display: block; }
+  .qt-watermark {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 0;
+  }
+  .qt-watermark img {
+    width: 56%; opacity: .05; transform: translateY(-6%);   /* ชดเชยพื้นที่ว่างด้านล่างของไฟล์ภาพ */
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .qt-doc > *:not(.qt-watermark) { position: relative; z-index: 1; }
+  .qt-head { display: flex; gap: 12px; align-items: flex-start; border-bottom: 2px solid #1a5c9e; padding-bottom: 8px; }
+  .qt-head .org { flex: 1; }
+  .qt-head .org .th { font-size: 16px; font-weight: 700; color: #124a82; }
+  .qt-head .org .en { font-size: 12px; color: #333; }
+  .qt-head .org .addr { font-size: 11.5px; color: #333; margin-top: 3px; }
+  .qt-title { text-align: center; margin: 10px 0 6px; }
+  .qt-title .t1 { font-size: 19px; font-weight: 700; letter-spacing: 1px; }
+  .qt-title .t2 { font-size: 12.5px; color: #333; }
+  .qt-meta { display: flex; gap: 14px; font-size: 12.3px; }
+  .qt-meta > div { flex: 1; border: 1px solid #999; padding: 6px 9px; }
+  .qt-meta table { width: 100%; border-collapse: collapse; }
+  .qt-meta td { padding: 1px 0; vertical-align: top; }
+  .qt-meta td.k { width: 92px; color: #333; }
+  table.qt-items { width: 100%; border-collapse: collapse; margin-top: 9px; font-size: 12.3px; }
+  table.qt-items th, table.qt-items td { border: 1px solid #666; padding: 4px 6px; }
+  table.qt-items th { background: #e8f1fa; text-align: center; font-weight: 600; }
+  table.qt-items td.num { text-align: right; }
+  table.qt-items td.ctr { text-align: center; }
+  table.qt-items tr.grp td { background: #f4f6f9; font-weight: 600; }
+  .qt-sum { display: flex; gap: 12px; margin-top: 8px; align-items: flex-start; }
+  .qt-sum .words { flex: 1; border: 1px solid #666; padding: 7px 9px; font-size: 12.5px; }
+  .qt-sum .amt { width: 265px; }
+  .qt-sum .amt table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .qt-sum .amt td { border: 1px solid #666; padding: 3px 7px; }
+  .qt-sum .amt td.k { background: #f4f6f9; }
+  .qt-sum .amt td.v { text-align: right; }
+  .qt-sum .amt tr.grand td { font-weight: 700; font-size: 13.5px; background: #e8f1fa; }
+  .qt-terms { margin-top: 9px; border: 1px solid #666; padding: 7px 10px; font-size: 11.8px; }
+  .qt-terms ol { padding-left: 18px; margin: 3px 0 0; }
+  .qt-terms li { margin-bottom: 2px; }
+  .qt-sign { display: flex; gap: 16px; margin-top: 16px; text-align: center; font-size: 12.3px; }
+  .qt-sign > div { flex: 1; }
+  .qt-sign .line { border-bottom: 1px dotted #000; height: 42px; margin-bottom: 4px; }
+  .qt-foot { margin-top: 10px; font-size: 10.5px; color: #444; display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: 4px; }
+  .qt-copy { text-align: right; font-size: 11.5px; font-weight: 600; color: #124a82; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo"><img src="logo-lasc.png" alt="PSU:LASC — Laboratory animals Service center"></div>
+  <div>
+    <h1>ระบบออกใบเสนอราคาอัตโนมัติ — งานบริการเลี้ยงสัตว์ทดลอง</h1>
+    <p>ศูนย์บริการสัตว์ทดลอง มหาวิทยาลัยสงขลานครินทร์ · Laboratory Animals Service Center (LASC), PSU
+      <span id="verLabel" style="opacity:.75;font-size:12px;margin-left:6px"></span></p>
+  </div>
+  <button id="installBtn" class="btn sm hidden" style="margin-left:auto;background:#fff;color:var(--primary-dark)"
+          onclick="installApp()">⬇ ติดตั้งแอป</button>
+</header>
+
+<div id="updateBar" class="hidden" style="background:#e2efda;border-bottom:1px solid #a9d08e;padding:10px 24px;font-size:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+  <span>🎉 <b>มีแอปเวอร์ชันใหม่พร้อมใช้งาน</b> — กดอัปเดตเพื่อใช้เวอร์ชันล่าสุด (ข้อมูลของคุณไม่หาย)</span>
+  <button class="btn sm success" onclick="applyUpdate()">🔄 อัปเดตเดี๋ยวนี้</button>
+  <button class="btn sm secondary" onclick="document.getElementById('updateBar').classList.add('hidden')">ภายหลัง</button>
+</div>
+
+<nav class="tabs">
+  <button data-tab="new" class="active">📝 ออกใบเสนอราคา</button>
+  <button data-tab="list">📚 ทะเบียนใบเสนอราคา</button>
+  <button data-tab="rates">💰 อัตราค่าบริการ</button>
+  <button data-tab="master">🗂️ ข้อมูลหลัก</button>
+  <button data-tab="settings">⚙️ ตั้งค่าระบบ</button>
+  <button data-tab="std">📖 มาตรฐาน / วิธีใช้</button>
+</nav>
+
+<div class="container">
+
+<!-- ============================ ออกใบเสนอราคา ============================ -->
+<section class="page active" id="page-new">
+
+  <div class="card">
+    <div class="card-head">
+      <h2>1) ข้อมูลใบเสนอราคา</h2>
+      <div class="btn-row">
+        <span id="editingBadge" class="badge b-draft" style="display:none">กำลังแก้ไขฉบับเดิม</span>
+        <button class="btn ghost sm" onclick="newQuotation()">↺ เริ่มฉบับใหม่</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="grid grid-3">
+        <label class="field">เลขที่ใบเสนอราคา
+          <small>ระบบออกให้อัตโนมัติเมื่อบันทึก</small>
+          <input id="qNo" readonly placeholder="(ออกอัตโนมัติ)">
+        </label>
+        <label class="field">วันที่ออกใบเสนอราคา <span class="req">*</span>
+          <input type="date" id="qDate" onchange="syncValidUntil()">
+        </label>
+        <label class="field">ยืนราคาถึงวันที่
+          <small>คำนวณจากจำนวนวันยืนราคาในหน้าตั้งค่า</small>
+          <input type="date" id="qValidUntil">
+        </label>
+        <label class="field">สถานะ
+          <select id="qStatus">
+            <option>ร่าง</option>
+            <option>ออกใบเสนอราคาแล้ว</option>
+            <option>ผู้รับบริการตอบรับแล้ว</option>
+            <option>ไม่ตอบรับ / ยกเลิก</option>
+            <option>หมดอายุ</option>
+          </select>
+        </label>
+        <label class="field">เลขที่รับบริการ (ถ้ามี)
+          <small>อ้างอิงชีท SERVICE</small>
+          <input id="qServiceNo" placeholder="เช่น SV2569-001">
+        </label>
+        <label class="field">Study No. (ถ้ามี)
+          <input id="qStudyNo" placeholder="เช่น PSU-LASC/G2026-001">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>2) ผู้ขอรับบริการ (Sponsor / ลูกค้า)</h2>
+      <span class="hint">ประเภทผู้รับบริการเป็นตัวกำหนดอัตราค่าบริการที่ระบบดึงมาใช้</span></div>
+    <div class="card-body">
+      <div class="grid grid-3">
+        <label class="field">ประเภทผู้รับบริการ <span class="req">*</span>
+          <select id="qTier" onchange="onTierChange()"></select>
+        </label>
+        <label class="field">ชื่อผู้ขอรับบริการ / Sponsor <span class="req">*</span>
+          <input id="qCustName" placeholder="ชื่อ-สกุล หรือชื่อบริษัท/หน่วยงาน">
+        </label>
+        <label class="field">หน่วยงาน / สังกัด
+          <input id="qCustOrg" placeholder="คณะ / บริษัท / สถาบัน">
+        </label>
+      </div>
+      <div class="grid grid-2" style="margin-top:13px">
+        <label class="field">ที่อยู่สำหรับออกเอกสาร
+          <textarea id="qCustAddr" placeholder="ที่อยู่ที่ใช้ออกใบเสนอราคา / ใบแจ้งหนี้"></textarea>
+        </label>
+        <div class="grid grid-2" style="align-content:start">
+          <label class="field">ผู้ประสานงาน<input id="qCustContact"></label>
+          <label class="field">โทรศัพท์<input id="qCustPhone"></label>
+          <label class="field">อีเมล<input id="qCustEmail" type="email"></label>
+          <label class="field">เลขประจำตัวผู้เสียภาษี<input id="qCustTaxId"></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>3) ข้อมูลโครงการและสัตว์ทดลอง</h2>
+      <span class="hint">ใช้เป็นฐานคำนวณจำนวนกรงและจำนวนวันเลี้ยงอัตโนมัติ</span></div>
+    <div class="card-body">
+      <div class="grid grid-2">
+        <label class="field">ชื่อโครงการ / ขอบเขตงาน <span class="req">*</span>
+          <input id="qProject" placeholder="เช่น การทดสอบความเป็นพิษเฉียบพลันทางปากในหนูแรท">
+        </label>
+        <label class="field">ประเภทบริการ
+          <select id="qServiceType"></select>
+        </label>
+      </div>
+      <div class="grid grid-4" style="margin-top:13px">
+        <label class="field">ชนิดสัตว์ทดลอง
+          <select id="qSpecies" onchange="onSpeciesChange()"></select>
+        </label>
+        <label class="field">จำนวนสัตว์ (ตัว)
+          <input type="number" id="qAnimals" min="0" step="1" value="0" oninput="recalcHelper()">
+        </label>
+        <label class="field">จำนวนตัว/กรง
+          <small id="densityHint">ตามมาตรฐานพื้นที่ขั้นต่ำ</small>
+          <input type="number" id="qPerCage" min="1" step="1" value="5" oninput="recalcHelper()">
+        </label>
+        <label class="field">จำนวนกรง (คำนวณ)
+          <input id="qCages" readonly>
+        </label>
+        <label class="field">วันที่เริ่มเลี้ยง
+          <input type="date" id="qStart" onchange="recalcHelper()">
+        </label>
+        <label class="field">วันที่สิ้นสุด
+          <input type="date" id="qEnd" onchange="recalcHelper()">
+        </label>
+        <label class="field">วันปรับสภาพ (Acclimatization)
+          <small>มาตรฐานทั่วไป 5–7 วัน</small>
+          <input type="number" id="qAcc" min="0" step="1" value="7" oninput="recalcHelper()">
+        </label>
+        <label class="field">จำนวนวันเลี้ยงรวม
+          <input id="qDays" readonly>
+        </label>
+      </div>
+      <div id="helperNote" class="alert info" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>4) สร้างรายการค่าบริการอัตโนมัติ</h2>
+      <span class="hint">เลือกรายการที่ใช้ แล้วกดสร้าง ระบบจะคิดจำนวนหน่วยและราคาให้เอง</span>
+    </div>
+    <div class="card-body">
+      <div class="sec-title">ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง (คิดตามกรง-วัน / ตัว-วัน)</div>
+      <div id="autoHusbandry" class="grid grid-2"></div>
+      <div class="sec-title">ข. หัตถการ งานสัตวแพทย์ และบริการอื่น</div>
+      <div id="autoProcedures" class="grid grid-2"></div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn success" onclick="generateItems(false)">⚡ สร้างรายการอัตโนมัติ (เพิ่มต่อท้าย)</button>
+        <button class="btn secondary" onclick="generateItems(true)">♻️ สร้างใหม่ (ล้างรายการเดิมก่อน)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>5) รายการค่าบริการ</h2>
+      <div class="btn-row">
+        <select id="ratePicker" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;max-width:340px"></select>
+        <button class="btn secondary sm" onclick="addItemFromPicker()">+ เพิ่มจากอัตรา</button>
+        <button class="btn ghost sm" onclick="addItemRow()">+ เพิ่มแถวว่าง</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl" id="itemsTable">
+          <thead>
+            <tr>
+              <th style="width:34px">#</th>
+              <th style="width:80px">รหัส</th>
+              <th>รายการ</th>
+              <th style="width:90px">หน่วย</th>
+              <th class="num" style="width:84px">จำนวน</th>
+              <th class="num" style="width:100px">ราคา/หน่วย</th>
+              <th class="num" style="width:72px">ส่วนลด%</th>
+              <th class="num" style="width:110px">จำนวนเงิน</th>
+              <th style="width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+      <div class="totals" style="margin-top:16px">
+        <div class="line"><span>รวมเป็นเงิน (ก่อนส่วนลด)</span><b id="tSub">0.00</b></div>
+        <div class="line"><span>ส่วนลดรายการ</span><b id="tItemDisc">0.00</b></div>
+        <div class="line"><span>ส่วนลดท้ายบิล (บาท)</span><input type="number" id="qBillDisc" value="0" step="0.01" oninput="recalcTotals()"></div>
+        <div class="line"><span>ราคาหลังหักส่วนลด</span><b id="tAfter">0.00</b></div>
+        <div class="line"><span>ภาษีมูลค่าเพิ่ม <span id="vatLabel">(0%)</span>
+          <label style="font-size:12.5px;font-weight:400;margin-left:6px"><input type="checkbox" id="qVatOn" onchange="recalcTotals()" style="width:auto;display:inline"> คิด VAT</label></span><b id="tVat">0.00</b></div>
+        <div class="line grand"><span>ยอดรวมทั้งสิ้น</span><span id="tGrand">0.00</span></div>
+        <div class="line" style="font-size:13px;color:var(--muted)"><span>ตัวอักษร</span><span id="tWords">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>6) เงื่อนไขและผู้ลงนาม</h2></div>
+    <div class="card-body">
+      <div class="grid grid-2">
+        <label class="field">เงื่อนไขและหมายเหตุ (แสดงบนใบเสนอราคา)
+          <textarea id="qTerms" style="min-height:140px"></textarea>
+        </label>
+        <div class="grid grid-2" style="align-content:start">
+          <label class="field">ผู้จัดทำ<input id="qPreparer"></label>
+          <label class="field">ตำแหน่งผู้จัดทำ<input id="qPreparerPos"></label>
+          <label class="field">ผู้อนุมัติ / ลงนาม<input id="qApprover"></label>
+          <label class="field">ตำแหน่งผู้อนุมัติ<input id="qApproverPos"></label>
+          <label class="field" style="grid-column:1/-1">หมายเหตุภายใน (ไม่พิมพ์ลงเอกสาร)
+            <textarea id="qInternal" style="min-height:56px"></textarea>
+          </label>
+        </div>
+      </div>
+      <div id="saveWarn" class="alert warn" style="display:none"></div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn success" onclick="saveQuotation()">💾 บันทึกและออกเลขที่</button>
+        <button class="btn" onclick="printQuotation()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+        <button class="btn secondary" onclick="copyRegistryRow()">📋 คัดลอกแถวสำหรับทะเบียน SERVICE</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ทะเบียนใบเสนอราคา ============================ -->
+<section class="page" id="page-list">
+  <div class="stat-grid" id="statGrid" style="margin-bottom:18px"></div>
+  <div class="card">
+    <div class="card-head">
+      <h2>ทะเบียนใบเสนอราคา</h2>
+      <div class="btn-row">
+        <input id="searchBox" placeholder="ค้นหา เลขที่ / ลูกค้า / โครงการ" oninput="renderList()"
+               style="padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit">
+        <select id="filterStatus" onchange="renderList()" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit">
+          <option value="">ทุกสถานะ</option>
+          <option>ร่าง</option>
+          <option>ออกใบเสนอราคาแล้ว</option>
+          <option>ผู้รับบริการตอบรับแล้ว</option>
+          <option>ไม่ตอบรับ / ยกเลิก</option>
+          <option>หมดอายุ</option>
+        </select>
+        <button class="btn ghost sm" onclick="exportCsv()">⬇️ CSV</button>
+        <button class="btn ghost sm" onclick="exportJson()">⬇️ สำรองข้อมูล</button>
+        <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">⬆️ กู้คืน</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJson(event)">
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl" id="listTable">
+          <thead><tr>
+            <th style="width:155px">เลขที่</th><th style="width:95px">วันที่</th>
+            <th>ผู้ขอรับบริการ / โครงการ</th>
+            <th style="width:130px">ประเภท</th>
+            <th class="num" style="width:115px">ยอดรวม (บาท)</th>
+            <th style="width:155px">สถานะ</th>
+            <th style="width:175px"></th>
+          </tr></thead>
+          <tbody id="listBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ อัตราค่าบริการ ============================ -->
+<section class="page" id="page-rates">
+  <div class="alert warn">
+    <b>สำคัญ:</b> อัตราที่ติดตั้งมาให้เป็น <b>ค่าตั้งต้นตัวอย่าง</b> เพื่อให้ระบบทำงานได้ทันที
+    กรุณาแก้ไขให้ตรงกับ <b>ประกาศอัตราค่าบริการของศูนย์ฯ ที่มีผลบังคับใช้</b> ก่อนออกใบเสนอราคาจริง
+    แล้วบันทึกเลขที่ประกาศและวันที่มีผลบังคับใช้ไว้ในช่องด้านบนของตาราง
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>ตารางอัตราค่าบริการ</h2>
+      <div class="btn-row">
+        <label class="field" style="font-size:12.5px;margin:0">อ้างอิงประกาศ/ฉบับที่
+          <input id="rateRef" style="width:230px" onchange="saveRatesMeta()">
+        </label>
+        <label class="field" style="font-size:12.5px;margin:0">มีผลบังคับใช้
+          <input type="date" id="rateEffective" onchange="saveRatesMeta()">
+        </label>
+        <button class="btn secondary sm" onclick="addRate()">+ เพิ่มอัตรา</button>
+        <button class="btn ghost sm" onclick="resetRates()">↺ คืนค่าตั้งต้น</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl" id="ratesTable">
+          <thead><tr>
+            <th style="width:82px">รหัส</th>
+            <th style="width:170px">หมวด</th>
+            <th style="width:270px">รายการ</th>
+            <th style="width:92px">หน่วย</th>
+            <th style="width:112px">ฐานคำนวณ</th>
+            <th style="width:126px">แสดงในตัวช่วย</th>
+            <th style="width:132px">เฉพาะชนิดสัตว์</th>
+            <th class="num" id="thTier0" style="width:98px">อัตรา 1</th>
+            <th class="num" id="thTier1" style="width:98px">อัตรา 2</th>
+            <th class="num" id="thTier2" style="width:98px">อัตรา 3</th>
+            <th style="width:40px"></th>
+          </tr></thead>
+          <tbody id="ratesBody"></tbody>
+        </table>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">
+        <b>ฐานคำนวณ</b> — <code>cageDay</code> = จำนวนกรง × จำนวนวัน · <code>animalDay</code> = จำนวนตัว × จำนวนวัน ·
+        <code>animal</code> = จำนวนตัว · <code>perUse</code> = จำนวนครั้ง (กรอกเอง) · <code>fixed</code> = เหมาจ่าย 1 หน่วย<br>
+        <b>แสดงในตัวช่วย</b> — เลือกว่ารายการนี้จะไปโผล่ในกล่องติ๊กเลือกของขั้นตอนที่ 4 หมวดใด (หรือไม่แสดงเลย แต่ยังเลือกเพิ่มเองได้จากช่อง “เพิ่มจากอัตรา”)<br>
+        <b>เฉพาะชนิดสัตว์</b> — ใส่รหัสชนิดสัตว์คั่นด้วยจุลภาค เช่น <code id="spKeyHint">mouse,rat</code> ระบบจะติ๊กให้อัตโนมัติเมื่อเลือกสัตว์ชนิดนั้น · เว้นว่าง = ใช้ได้ทุกชนิด
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ข้อมูลหลัก (หลังบ้าน) ============================ -->
+<section class="page" id="page-master">
+  <div class="alert info">
+    หน้านี้คือ <b>ข้อมูลหลังบ้าน</b> ที่ป้อนตัวเลือกให้ทุกหน้าในระบบ — แก้ไขได้ตลอดเวลา
+    ใบเสนอราคาที่ออกไปแล้วจะเก็บข้อความเดิมไว้ ไม่เปลี่ยนตามการแก้ไขในหน้านี้
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ประเภทบริการ</h2>
+      <div class="btn-row">
+        <span class="hint">ใช้เป็นตัวเลือกในขั้นตอนที่ 3 และพิมพ์ลงใบเสนอราคา</span>
+        <button class="btn secondary sm" onclick="addServiceType()">+ เพิ่มประเภทบริการ</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th style="width:44px">#</th><th>ชื่อประเภทบริการ</th><th style="width:110px">ลำดับ</th><th style="width:44px"></th></tr></thead>
+        <tbody id="svcTypeBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ชนิดสัตว์ทดลอง และเกณฑ์ความหนาแน่นต่อกรง</h2>
+      <div class="btn-row">
+        <span class="hint">ค่า “ตัว/กรง” ใช้คำนวณจำนวนกรงอัตโนมัติ</span>
+        <button class="btn secondary sm" onclick="addSpecies()">+ เพิ่มชนิดสัตว์</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr>
+          <th style="width:110px">รหัส (key)</th><th style="width:230px">ชื่อที่แสดง</th>
+          <th style="width:88px">ตัว/กรง</th><th>หมายเหตุมาตรฐานพื้นที่ขั้นต่ำ</th>
+          <th style="width:110px">ลำดับ</th><th style="width:44px"></th>
+        </tr></thead>
+        <tbody id="speciesBody"></tbody>
+      </table></div>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">
+        <b>รหัส (key)</b> เป็นตัวอังกฤษสั้น ๆ ไม่ซ้ำกัน ใช้ผูกกับคอลัมน์ “เฉพาะชนิดสัตว์” ในตารางอัตราค่าบริการ
+        — ถ้าแก้รหัสที่ผูกไว้แล้ว ระบบจะตามไปแก้ให้ในตารางอัตราโดยอัตโนมัติ
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>หมวดของอัตราค่าบริการ</h2>
+      <div class="btn-row">
+        <span class="hint">ใช้จัดกลุ่มรายการในตารางอัตราและช่องเลือก “เพิ่มจากอัตรา”</span>
+        <button class="btn secondary sm" onclick="addCategory()">+ เพิ่มหมวด</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th style="width:44px">#</th><th>ชื่อหมวด</th><th style="width:110px">จำนวนรายการ</th><th style="width:110px">ลำดับ</th><th style="width:44px"></th></tr></thead>
+        <tbody id="catBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ตั้งค่าระบบ ============================ -->
+<section class="page" id="page-settings">
+  <div class="card">
+    <div class="card-head"><h2>ข้อมูลหน่วยงานที่พิมพ์บนใบเสนอราคา</h2></div>
+    <div class="card-body">
+      <div class="grid grid-2">
+        <label class="field">ชื่อหน่วยงาน (ไทย)<input id="sOrgTh"></label>
+        <label class="field">ชื่อหน่วยงาน (อังกฤษ)<input id="sOrgEn"></label>
+        <label class="field" style="grid-column:1/-1">ที่อยู่<textarea id="sOrgAddr" style="min-height:56px"></textarea></label>
+        <label class="field">โทรศัพท์<input id="sOrgPhone"></label>
+        <label class="field">อีเมล<input id="sOrgEmail"></label>
+        <label class="field">เว็บไซต์<input id="sOrgWeb"></label>
+        <label class="field">เลขประจำตัวผู้เสียภาษี<input id="sOrgTaxId"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>รูปแบบเลขที่ใบเสนอราคา</h2>
+      <span class="hint">ใช้แนวทางเดียวกับการออกเลขในระบบทะเบียนเดิม (PSU-LASC/SOP MN-012)</span></div>
+    <div class="card-body">
+      <div class="grid grid-4">
+        <label class="field">Prefix หน่วยงาน<input id="sPrefix" oninput="previewNo()"></label>
+        <label class="field">รหัสเอกสาร<input id="sDocCode" oninput="previewNo()"></label>
+        <label class="field">รูปแบบปี
+          <select id="sYearFmt" onchange="previewNo()">
+            <option value="be4">พ.ศ. 4 หลัก</option>
+            <option value="be2">พ.ศ. 2 หลัก</option>
+            <option value="ce4">ค.ศ. 4 หลัก</option>
+            <option value="ce2">ค.ศ. 2 หลัก</option>
+          </select>
+        </label>
+        <label class="field">จำนวนหลักเลขลำดับ<input type="number" id="sRunDigits" min="2" max="6" oninput="previewNo()"></label>
+        <label class="field">ใช้ปีงบประมาณ (เริ่ม 1 ต.ค.)
+          <select id="sFiscal" onchange="previewNo()"><option value="yes">ใช่</option><option value="no">ไม่ใช่ (ปีปฏิทิน)</option></select>
+        </label>
+        <label class="field">เลขลำดับถัดไป<input type="number" id="sNextRun" min="1" oninput="previewNo()"></label>
+        <label class="field">จำนวนวันยืนราคา<input type="number" id="sValidDays" min="1"></label>
+        <label class="field">อัตราภาษีมูลค่าเพิ่ม (%)<input type="number" id="sVatRate" min="0" step="0.01"></label>
+      </div>
+      <div class="alert info" style="margin-top:14px">ตัวอย่างเลขที่ถัดไป: <b id="noPreview">—</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ประเภทผู้รับบริการ (ชั้นอัตรา)</h2>
+      <span class="hint">แก้ชื่อได้ ระบบจะใช้ชื่อนี้ทั้งในหน้าออกใบเสนอราคาและตารางอัตรา</span></div>
+    <div class="card-body">
+      <div class="grid grid-3">
+        <label class="field">ชั้นอัตราที่ 1<input id="sTier0"></label>
+        <label class="field">ชั้นอัตราที่ 2<input id="sTier1"></label>
+        <label class="field">ชั้นอัตราที่ 3<input id="sTier2"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ค่าตั้งต้นของเอกสาร</h2></div>
+    <div class="card-body">
+      <div class="grid grid-2">
+        <label class="field">เงื่อนไขมาตรฐาน (เติมอัตโนมัติทุกฉบับ)
+          <textarea id="sTerms" style="min-height:170px"></textarea>
+        </label>
+        <div class="grid grid-2" style="align-content:start">
+          <label class="field">ผู้จัดทำ (ค่าตั้งต้น)<input id="sPreparer"></label>
+          <label class="field">ตำแหน่ง<input id="sPreparerPos"></label>
+          <label class="field">ผู้อนุมัติ (ค่าตั้งต้น)<input id="sApprover"></label>
+          <label class="field">ตำแหน่ง<input id="sApproverPos"></label>
+          <label class="field">วันปรับสภาพตั้งต้น (วัน)<input type="number" id="sAccDays" min="0"></label>
+          <label class="field">พิมพ์สำเนาพร้อมต้นฉบับ
+            <select id="sPrintCopy"><option value="yes">พิมพ์ 2 ฉบับ (ต้นฉบับ + สำเนา)</option><option value="no">พิมพ์เฉพาะต้นฉบับ</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn success" onclick="saveSettings()">💾 บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ มาตรฐาน / วิธีใช้ ============================ -->
+<section class="page" id="page-std">
+  <div class="card">
+    <div class="card-head"><h2>ติดตั้งเป็นแอปลงเครื่อง</h2>
+      <span class="hint">ใช้งานออฟไลน์ได้ และเปิดเป็นหน้าต่างแยกเหมือนโปรแกรมทั่วไป</span></div>
+    <div class="card-body">
+      <p>เมื่อเปิดแอปผ่าน URL (https) จะมีปุ่ม <b>⬇ ติดตั้งแอป</b> ที่มุมขวาบน — กดเพื่อติดตั้งลง Desktop หรือหน้าจอมือถือ
+         สำหรับ iPhone/iPad ให้ใช้ปุ่มแชร์ <b>⎋</b> ของ Safari แล้วเลือก <b>“เพิ่มไปยังหน้าจอโฮม”</b></p>
+      <div class="btn-row" style="margin-top:12px">
+        <a class="btn secondary" href="วิธีติดตั้งแอป.html" target="_blank">📖 เปิดคู่มือการติดตั้งฉบับเต็ม</a>
+        <button class="btn ghost" onclick="checkForUpdate(true)">🔄 ตรวจหาเวอร์ชันใหม่</button>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin-top:10px">
+        เปิดจากไฟล์ในเครื่องโดยตรง (ดับเบิลคลิก index.html) ใช้งานได้ครบทุกฟังก์ชัน แต่จะไม่มีปุ่มติดตั้ง
+        เพราะเบราว์เซอร์อนุญาตให้ติดตั้งแอปเฉพาะเว็บที่เปิดผ่าน https เท่านั้น
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>วิธีใช้งาน</h2></div>
+    <div class="card-body">
+      <ol class="plain" style="padding-left:22px">
+        <li><b>ตั้งค่าครั้งแรก</b> — ไปที่แท็บ <b>ตั้งค่าระบบ</b> กรอกข้อมูลหน่วยงาน ผู้ลงนาม รูปแบบเลขที่ และจำนวนวันยืนราคา แล้วกดบันทึก</li>
+        <li><b>ปรับอัตราค่าบริการ</b> — ไปที่แท็บ <b>อัตราค่าบริการ</b> แก้ตัวเลขให้ตรงกับประกาศของศูนย์ฯ ที่มีผลบังคับใช้ พร้อมระบุเลขที่ประกาศและวันที่มีผล
+            · เพิ่มบริการใหม่ด้วยปุ่ม <b>+ เพิ่มอัตรา</b> แล้วกำหนดหน่วย ฐานคำนวณ และชั้นอัตราทั้ง 3 ชั้น</li>
+        <li><b>ดูแลข้อมูลหลัก</b> — แท็บ <b>ข้อมูลหลัก</b> ใช้เพิ่ม/แก้/ลบ <i>ประเภทบริการ</i>, <i>ชนิดสัตว์ทดลองและจำนวนตัวต่อกรง</i> และ <i>หมวดของอัตรา</i>
+            ทุกอย่างจะไปอัปเดตตัวเลือกในหน้าออกใบเสนอราคาให้เองทันที</li>
+        <li><b>กรอกคำขอ</b> — แท็บ <b>ออกใบเสนอราคา</b> กรอกข้อมูลลูกค้า โครงการ ชนิดสัตว์ จำนวนตัว ช่วงวันที่ และวันปรับสภาพ ระบบคำนวณจำนวนกรงและจำนวนวันให้อัตโนมัติ</li>
+        <li><b>สร้างรายการอัตโนมัติ</b> — ติ๊กเลือกรายการค่าเลี้ยงและหัตถการที่ใช้ กด <b>สร้างรายการอัตโนมัติ</b> ระบบจะใส่จำนวนหน่วยและราคาตามชั้นอัตราของผู้รับบริการให้เอง (แก้ไขรายแถวได้)</li>
+        <li><b>บันทึกและออกเลขที่</b> — กด <b>บันทึกและออกเลขที่</b> ระบบออกเลขที่ใบเสนอราคาแบบเรียงลำดับไม่ซ้ำ และเก็บลงทะเบียนในเครื่อง</li>
+        <li><b>พิมพ์และเชื่อมทะเบียน</b> — กด <b>พิมพ์ / บันทึกเป็น PDF</b> เพื่อออกเอกสาร A4 (ต้นฉบับ + สำเนา) และกด <b>คัดลอกแถวสำหรับทะเบียน SERVICE</b> เพื่อนำไปวางในไฟล์ <i>ระบบรับบริการวิจัยและทดสอบ</i></li>
+      </ol>
+      <div class="alert info" style="margin-top:14px">
+        ข้อมูลทั้งหมดถูกเก็บไว้ในเครื่องของผู้ใช้ (localStorage) ไม่ส่งออกนอกเครื่อง
+        แนะนำให้กด <b>สำรองข้อมูล</b> ในแท็บทะเบียนเป็นประจำ และเก็บไฟล์สำรองไว้บน OneDrive ของหน่วยงาน
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>มาตรฐานและระเบียบที่ระบบอ้างอิง</h2></div>
+    <div class="card-body">
+      <details class="ref" open><summary>1. กฎหมายและมาตรฐานการเลี้ยงและใช้สัตว์เพื่องานทางวิทยาศาสตร์</summary>
+        <div><ul class="plain">
+          <li>พระราชบัญญัติสัตว์เพื่องานทางวิทยาศาสตร์ พ.ศ. 2558</li>
+          <li>จรรยาบรรณการดำเนินการต่อสัตว์เพื่องานทางวิทยาศาสตร์ และมาตรฐานของสำนักงานการวิจัยแห่งชาติ / คณะกรรมการกำกับและส่งเสริมการดำเนินการต่อสัตว์เพื่องานทางวิทยาศาสตร์ (คกส.)</li>
+          <li>Guide for the Care and Use of Laboratory Animals, 8th Edition (ILAR, NRC)</li>
+          <li>AAALAC International — Rules of Accreditation และ Reference Resources</li>
+          <li>หลักการ 3Rs (Replacement, Reduction, Refinement) ใช้ประกอบการพิจารณาจำนวนสัตว์ที่เสนอราคา</li>
+        </ul></div>
+      </details>
+      <details class="ref"><summary>2. มาตรฐานคุณภาพงานทดสอบ</summary>
+        <div><ul class="plain">
+          <li>OECD Principles of Good Laboratory Practice (GLP) — สำหรับงานที่ต้องออก Study No. แบบ GLP compliance</li>
+          <li>OECD Test Guidelines ตามชนิดการทดสอบ (เช่น TG 420/423/425 Acute Oral Toxicity, TG 404/405, TG 407/408)</li>
+          <li>ISO 10993 สำหรับงานทดสอบความเข้ากันได้ทางชีวภาพของเครื่องมือแพทย์</li>
+          <li>เอกสารระบบคุณภาพภายในของศูนย์ฯ — PSU-LASC/SOP MN-012 (การออกเลขที่เอกสารและ Study No.) และ S.MN-008/F-01 (แบบบันทึกรายละเอียดโครงการ)</li>
+        </ul></div>
+      </details>
+      <details class="ref"><summary>3. พื้นที่ขั้นต่ำต่อสัตว์ 1 ตัว — ใช้ตรวจสอบความหนาแน่นต่อกรง</summary>
+        <div>
+          <p class="muted" style="margin-bottom:8px">อ้างอิง Guide for the Care and Use of Laboratory Animals, 8th ed. — โปรดตรวจสอบกับฉบับที่มีผลบังคับใช้ในปัจจุบันก่อนใช้อ้างอิงในเอกสารสัญญา</p>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>ชนิดสัตว์</th><th>น้ำหนัก</th><th class="num">พื้นที่ขั้นต่ำ/ตัว</th><th class="num">ความสูงกรงขั้นต่ำ</th></tr></thead>
+            <tbody>
+              <tr><td rowspan="4">หนูเมาส์ (Mouse)</td><td>&lt; 10 g</td><td class="num">38.7 cm²</td><td class="num" rowspan="4">12.7 cm</td></tr>
+              <tr><td>10–15 g</td><td class="num">51.6 cm²</td></tr>
+              <tr><td>16–25 g</td><td class="num">77.4 cm²</td></tr>
+              <tr><td>&gt; 25 g</td><td class="num">≥ 96.8 cm²</td></tr>
+              <tr><td rowspan="6">หนูแรท (Rat)</td><td>&lt; 100 g</td><td class="num">109.7 cm²</td><td class="num" rowspan="6">17.8 cm</td></tr>
+              <tr><td>100–200 g</td><td class="num">148.4 cm²</td></tr>
+              <tr><td>201–300 g</td><td class="num">187.1 cm²</td></tr>
+              <tr><td>301–400 g</td><td class="num">258.1 cm²</td></tr>
+              <tr><td>401–500 g</td><td class="num">387.1 cm²</td></tr>
+              <tr><td>&gt; 500 g</td><td class="num">≥ 451.6 cm²</td></tr>
+              <tr><td rowspan="2">หนูตะเภา (Guinea pig)</td><td>≤ 350 g</td><td class="num">387.1 cm²</td><td class="num" rowspan="2">17.8 cm</td></tr>
+              <tr><td>&gt; 350 g</td><td class="num">≥ 651.6 cm²</td></tr>
+              <tr><td rowspan="4">กระต่าย (Rabbit)</td><td>&lt; 2 kg</td><td class="num">0.14 m²</td><td class="num" rowspan="4">35.6 cm</td></tr>
+              <tr><td>2–4 kg</td><td class="num">0.27 m²</td></tr>
+              <tr><td>4–5.4 kg</td><td class="num">0.37 m²</td></tr>
+              <tr><td>&gt; 5.4 kg</td><td class="num">≥ 0.46 m²</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </details>
+      <details class="ref"><summary>4. องค์ประกอบต้นทุนที่ควรสะท้อนในอัตราค่าเลี้ยงต่อกรง-วัน</summary>
+        <div><ul class="plain">
+          <li>ค่าอาหารสัตว์ทดลองเกรดมาตรฐาน และน้ำดื่มที่ผ่านการฆ่าเชื้อ</li>
+          <li>วัสดุรองนอน วัสดุเสริมสภาวะแวดล้อม (environmental enrichment) และวัสดุสิ้นเปลืองประจำกรง</li>
+          <li>ค่าแรงพนักงานเลี้ยงสัตว์ นักวิทยาศาสตร์ และสัตวแพทย์ผู้ดูแล</li>
+          <li>ค่าสาธารณูปโภคของห้องเลี้ยง (ระบบปรับอากาศ HVAC, การควบคุมอุณหภูมิ/ความชื้น/รอบการเปลี่ยนอากาศ/แสง)</li>
+          <li>ค่าเสื่อมราคาและค่าบำรุงรักษาครุภัณฑ์ เช่น ตู้ IVC, laminar flow, เครื่องนึ่งฆ่าเชื้อ, เครื่องล้างกรง</li>
+          <li>ค่าเฝ้าระวังสุขภาพสัตว์และการตรวจติดตามทางจุลชีววิทยา (health monitoring)</li>
+          <li>ค่ากำจัดซากสัตว์และของเสียติดเชื้อตามระเบียบ</li>
+          <li>ค่าดำเนินการเอกสารระบบคุณภาพและการจัดเก็บข้อมูลตามระยะเวลาที่กำหนด</li>
+        </ul></div>
+      </details>
+      <details class="ref"><summary>5. การเชื่อมกับระบบทะเบียนเดิม (ระบบรับบริการวิจัยและทดสอบ)</summary>
+        <div>
+          <p>ปุ่ม <b>คัดลอกแถวสำหรับทะเบียน SERVICE</b> จะคัดลอกข้อมูลแบบคั่นด้วย Tab ตามลำดับคอลัมน์ต่อไปนี้ ให้นำไปวางในชีท <b>SERVICE</b> ของไฟล์ <i>ระบบรับบริการวิจัยและทดสอบ</i> ได้ทันที</p>
+          <ol class="plain" style="padding-left:22px;margin-top:8px">
+            <li>ชื่อผู้ขอรับบริการ / Sponsor</li>
+            <li>หน่วยงาน / ที่อยู่</li>
+            <li>ผู้ประสานงาน</li>
+            <li>โทรศัพท์</li>
+            <li>อีเมล</li>
+            <li>ชื่อโครงการ / ขอบเขตงาน</li>
+            <li>ประเภทบริการ</li>
+            <li>ชนิดสัตว์ทดลอง</li>
+            <li>จำนวน (ตัว)</li>
+            <li>มูลค่าตามข้อตกลง (บาท)</li>
+            <li>เลขที่ใบเสนอราคา</li>
+            <li>วันที่เริ่มต้น</li>
+            <li>วันที่สิ้นสุด</li>
+          </ol>
+          <p class="muted" style="margin-top:8px">หมายเหตุ: ระบบนี้ไม่แก้ไขไฟล์ Excel โดยตรง เพื่อไม่ให้กระทบสูตรและมาโครเดิมในไฟล์ทะเบียน</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ระบบออกใบเสนอราคาอัตโนมัติ — งานบริการเลี้ยงสัตว์ทดลองตามมาตรฐาน
+   ศูนย์บริการสัตว์ทดลอง มหาวิทยาลัยสงขลานครินทร์
+   เก็บข้อมูลในเครื่องด้วย localStorage — ไม่มีการส่งข้อมูลออกนอกเครื่อง
+   ===================================================================== */
+
+const STORE_KEY = 'psu-lasc-quotation-v1';
+
+/* ---------------- ค่าตั้งต้น ---------------- */
+const DEFAULT_SETTINGS = {
+  orgTh: 'ศูนย์บริการสัตว์ทดลอง มหาวิทยาลัยสงขลานครินทร์',
+  orgEn: 'Laboratory Animals Service Center, Prince of Songkla University',
+  orgAddr: '15 ถ.กาญจนวนิช ต.คอหงส์ อ.หาดใหญ่ จ.สงขลา 90110',
+  orgPhone: '',
+  orgEmail: '',
+  orgWeb: 'https://sites.google.com/psu.ac.th/lasc',
+  orgTaxId: '',
+  prefix: 'PSU-LASC',
+  docCode: 'QT',
+  yearFmt: 'be4',
+  runDigits: 3,
+  fiscal: 'yes',
+  validDays: 30,
+  vatRate: 7,
+  tiers: ['ภายในมหาวิทยาลัย (นักวิจัย ม.อ.)', 'หน่วยงานภาครัฐ / สถาบันการศึกษา', 'ภาคเอกชน / บุคคลทั่วไป'],
+  preparer: '', preparerPos: 'เจ้าหน้าที่ศูนย์บริการสัตว์ทดลอง',
+  approver: '', approverPos: 'ผู้อำนวยการศูนย์บริการสัตว์ทดลอง',
+  accDays: 7,
+  printCopy: 'yes',
+  terms: [
+    'ใบเสนอราคานี้ยืนราคาตามวันที่ระบุ และเป็นราคาโดยประมาณจากข้อมูลที่ผู้ขอรับบริการแจ้ง',
+    'อัตราค่าบริการเป็นไปตามประกาศอัตราค่าบริการของศูนย์บริการสัตว์ทดลองที่มีผลบังคับใช้',
+    'การให้บริการจะเริ่มได้เมื่อโครงการได้รับการรับรองจากคณะกรรมการกำกับดูแลการเลี้ยงและใช้สัตว์ของสถาบัน (IACUC) และมีเลขที่ใบอนุญาตใช้สัตว์ฯ ครบถ้วนแล้ว',
+    'ผู้ขอรับบริการต้องส่งเอกสารประกอบให้ครบ ได้แก่ โครงร่างการวิจัย เอกสารรับรอง IACUC และเอกสารสารทดสอบ (CoA/SDS) ก่อนเริ่มงาน',
+    'ค่าบริการเลี้ยงสัตว์คิดตามจำนวนกรง-วันจริง รวมระยะปรับสภาพสัตว์ หากระยะเวลาเลี้ยงจริงเปลี่ยนแปลง ศูนย์ฯ จะปรับยอดตามการใช้บริการจริง',
+    'ราคานี้ยังไม่รวมค่าสัตว์ทดลอง ค่าขนส่งสัตว์ และค่าสารทดสอบ เว้นแต่ระบุไว้เป็นรายการในใบเสนอราคา',
+    'กำหนดชำระเงินภายใน 30 วันนับจากวันที่ได้รับใบแจ้งหนี้ โดยโอนเข้าบัญชีที่ศูนย์ฯ แจ้ง',
+    'กรณียกเลิกงานหลังเริ่มให้บริการแล้ว ศูนย์ฯ ขอสงวนสิทธิ์เรียกเก็บค่าใช้จ่ายตามที่เกิดขึ้นจริง'
+  ].join('\n')
+};
+
+/* ฐานคำนวณ: cageDay = กรง x วัน, animalDay = ตัว x วัน, animal = ตัว, perUse = จำนวนครั้ง, fixed = 1 หน่วย */
+const DEFAULT_RATES = [
+  { code:'HB-01', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูเมาส์ — กรงมาตรฐาน (open cage)', unit:'กรง-วัน', basis:'cageDay', r:[15,20,25], auto:'husbandry', species:['mouse'] },
+  { code:'HB-02', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูเมาส์ — ระบบกรงระบายอากาศเฉพาะ (IVC)', unit:'กรง-วัน', basis:'cageDay', r:[20,26,32], auto:'husbandry', species:['mouse'] },
+  { code:'HB-03', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูแรท — กรงมาตรฐาน (open cage)', unit:'กรง-วัน', basis:'cageDay', r:[20,26,33], auto:'husbandry', species:['rat'] },
+  { code:'HB-04', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูแรท — ระบบกรงระบายอากาศเฉพาะ (IVC)', unit:'กรง-วัน', basis:'cageDay', r:[26,34,42], auto:'husbandry', species:['rat'] },
+  { code:'HB-05', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลหนูตะเภา', unit:'กรง-วัน', basis:'cageDay', r:[30,38,48], auto:'husbandry', species:['gpig'] },
+  { code:'HB-06', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลกระต่าย', unit:'ตัว-วัน', basis:'animalDay', r:[60,75,95], auto:'husbandry', species:['rabbit'] },
+  { code:'HB-07', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าเลี้ยงและดูแลแฮมสเตอร์', unit:'กรง-วัน', basis:'cageDay', r:[18,23,29], auto:'husbandry', species:['hamster'] },
+  { code:'HB-08', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าห้องแยกกักโรค / ห้องปรับสภาพสัตว์ (quarantine room)', unit:'กรง-วัน', basis:'cageDay', r:[18,23,29], auto:'husbandry', species:null },
+  { code:'HB-09', cat:'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง', name:'ค่าห้องเลี้ยงพิเศษสำหรับงานที่มีสารเสี่ยง / ระดับความปลอดภัยทางชีวภาพ 2', unit:'กรง-วัน', basis:'cageDay', r:[35,45,58], auto:'husbandry', species:null },
+
+  { code:'PR-01', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ป้อนสารทดสอบทางปาก (oral gavage)', unit:'ตัว-ครั้ง', basis:'perUse', r:[15,20,25], auto:'procedure' },
+  { code:'PR-02', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ฉีดสารทดสอบ (IP / SC / IM / IV)', unit:'ตัว-ครั้ง', basis:'perUse', r:[15,20,25], auto:'procedure' },
+  { code:'PR-03', cat:'ข. หัตถการและงานสัตวแพทย์', name:'เก็บตัวอย่างเลือด', unit:'ตัว-ครั้ง', basis:'perUse', r:[30,40,50], auto:'procedure' },
+  { code:'PR-04', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ตรวจอาการทางคลินิกและชั่งน้ำหนักรายวัน (clinical observation)', unit:'ตัว-วัน', basis:'animalDay', r:[5,7,9], auto:'procedure' },
+  { code:'PR-05', cat:'ข. หัตถการและงานสัตวแพทย์', name:'วิสัญญีสัตว์ทดลอง (anesthesia)', unit:'ตัว', basis:'animal', r:[80,100,130], auto:'procedure' },
+  { code:'PR-06', cat:'ข. หัตถการและงานสัตวแพทย์', name:'การุณยฆาตตามหลักมนุษยธรรม (humane euthanasia)', unit:'ตัว', basis:'animal', r:[40,50,65], auto:'procedure' },
+  { code:'PR-07', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ผ่าซากและเก็บอวัยวะ (necropsy & tissue collection)', unit:'ตัว', basis:'animal', r:[150,190,240], auto:'procedure' },
+  { code:'PR-08', cat:'ข. หัตถการและงานสัตวแพทย์', name:'ศัลยกรรมสัตว์ทดลอง (survival surgery)', unit:'ตัว', basis:'animal', r:[350,450,580], auto:'procedure' },
+
+  { code:'LB-01', cat:'ค. ห้องปฏิบัติการและบุคลากร', name:'ค่าใช้ห้องปฏิบัติการสัตว์ทดลอง', unit:'ชั่วโมง', basis:'perUse', r:[150,200,250], auto:'procedure' },
+  { code:'LB-02', cat:'ค. ห้องปฏิบัติการและบุคลากร', name:'ค่าเตรียมสารทดสอบและอุปกรณ์', unit:'ครั้ง', basis:'perUse', r:[200,260,330], auto:'procedure' },
+  { code:'SV-01', cat:'ค. ห้องปฏิบัติการและบุคลากร', name:'นักวิทยาศาสตร์ช่วยปฏิบัติงานวิจัย', unit:'ชั่วโมง', basis:'perUse', r:[200,250,320], auto:'procedure' },
+  { code:'SV-02', cat:'ค. ห้องปฏิบัติการและบุคลากร', name:'สัตวแพทย์ผู้ดูแลสัตว์ทดลอง (ตรวจสุขภาพ / ให้คำปรึกษา)', unit:'ครั้ง', basis:'perUse', r:[300,400,500], auto:'procedure' },
+  { code:'SV-03', cat:'ค. ห้องปฏิบัติการและบุคลากร', name:'จัดทำรายงานผลการศึกษาและเอกสารระบบคุณภาพ', unit:'เรื่อง', basis:'fixed', r:[1500,2000,2500], auto:'procedure' },
+
+  { code:'AN-01', cat:'ง. สัตว์ทดลองและค่าใช้จ่ายอื่น', name:'ค่าสัตว์ทดลอง (ตามใบเสนอราคาของแหล่งผลิต)', unit:'ตัว', basis:'animal', r:[0,0,0], auto:'procedure' },
+  { code:'OT-01', cat:'ง. สัตว์ทดลองและค่าใช้จ่ายอื่น', name:'ค่าขนส่งสัตว์ทดลอง', unit:'ครั้ง', basis:'perUse', r:[500,650,850], auto:'procedure' },
+  { code:'OT-02', cat:'ง. สัตว์ทดลองและค่าใช้จ่ายอื่น', name:'ค่ากำจัดซากสัตว์และของเสียติดเชื้อ', unit:'ตัว', basis:'animal', r:[10,13,17], auto:'procedure' },
+  { code:'OT-03', cat:'ง. สัตว์ทดลองและค่าใช้จ่ายอื่น', name:'ค่าธรรมเนียมพิจารณาและจัดทำเอกสารรับบริการ', unit:'เรื่อง', basis:'fixed', r:[300,500,800], auto:'procedure' }
+];
+
+/* หมวดของอัตราค่าบริการ — เพิ่ม / แก้ / ลบได้ในแท็บ “ข้อมูลหลัก” */
+const DEFAULT_CATEGORIES = [
+  'ก. ค่าเลี้ยงและดูแลสัตว์ทดลอง',
+  'ข. หัตถการและงานสัตวแพทย์',
+  'ค. ห้องปฏิบัติการและบุคลากร',
+  'ง. สัตว์ทดลองและค่าใช้จ่ายอื่น'
+];
+
+const DEFAULT_SPECIES = [
+  { key:'mouse',     label:'หนูเมาส์ (Mouse)',      perCage:5, note:'พื้นที่ขั้นต่ำ 38.7–96.8 ตร.ซม./ตัว ตามน้ำหนัก' },
+  { key:'rat',       label:'หนูแรท (Rat)',          perCage:3, note:'พื้นที่ขั้นต่ำ 109.7–451.6 ตร.ซม./ตัว ตามน้ำหนัก' },
+  { key:'gpig',      label:'หนูตะเภา (Guinea pig)', perCage:2, note:'พื้นที่ขั้นต่ำ 387.1–651.6 ตร.ซม./ตัว' },
+  { key:'rabbit',    label:'กระต่าย (Rabbit)',      perCage:1, note:'เลี้ยงเดี่ยว พื้นที่ขั้นต่ำ 0.14–0.46 ตร.ม./ตัว' },
+  { key:'hamster',   label:'แฮมสเตอร์ (Hamster)',   perCage:4, note:'พื้นที่ขั้นต่ำตามน้ำหนักและสายพันธุ์' },
+  { key:'pig',       label:'สุกร (Pig)',            perCage:1, note:'ต้องประเมินพื้นที่คอกเป็นรายกรณี' },
+  { key:'dog',       label:'สุนัข (Dog)',           perCage:1, note:'ต้องประเมินพื้นที่คอกเป็นรายกรณี' },
+  { key:'zebrafish', label:'ปลาม้าลาย (Zebrafish)', perCage:20, note:'คิดตามตู้/แท็งก์ ปรับจำนวนต่อหน่วยตามระบบเลี้ยง' },
+  { key:'other',     label:'อื่น ๆ',                perCage:1, note:'ระบุรายละเอียดเพิ่มเติมในหมายเหตุ' }
+];
+
+const DEFAULT_SERVICE_TYPES = [
+  'บริการเลี้ยงสัตว์ทดลอง',
+  'ทดสอบความปลอดภัย (Safety testing)',
+  'ทดสอบความเป็นพิษ (Toxicity testing)',
+  'ทดสอบประสิทธิภาพ / ฤทธิ์ทางเภสัชวิทยา (Efficacy)',
+  'ศึกษาเภสัชจลนศาสตร์ (PK/PD)',
+  'ทดสอบความเข้ากันได้ทางชีวภาพ (Biocompatibility)',
+  'ทดสอบทางจุลชีววิทยา / ภูมิคุ้มกัน',
+  'บริการห้องปฏิบัติการ',
+  'บริการวิเคราะห์ตัวอย่าง',
+  'บริการชันสูตร / พยาธิวิทยา',
+  'รับทำวิจัย / วิจัยร่วม (Contract research)',
+  'บริการที่ปรึกษา / ฝึกอบรม',
+  'อื่น ๆ (ระบุในหมายเหตุ)'
+];
+
+const STATUS_CLASS = {
+  'ร่าง':'b-draft', 'ออกใบเสนอราคาแล้ว':'b-issued', 'ผู้รับบริการตอบรับแล้ว':'b-accept',
+  'ไม่ตอบรับ / ยกเลิก':'b-reject', 'หมดอายุ':'b-expire'
+};
+
+/* ---------------- สถานะระบบ ---------------- */
+let db = { settings:{}, rates:[], species:[], serviceTypes:[], categories:[],
+           meta:{ rateRef:'', rateEffective:'' }, counters:{}, quotations:[] };
+let curItems = [];      // รายการในใบที่กำลังแก้ไข
+let editingId = null;   // id ของใบที่กำลังแก้ไข (null = ใบใหม่)
+
+/* ---------------- อ่าน / เขียนข้อมูล ---------------- */
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
+  if (raw) {
+    try { db = JSON.parse(raw); } catch (e) { db = {}; }
+  }
+  if (!db || typeof db !== 'object') db = {};
+  db.settings = Object.assign({}, DEFAULT_SETTINGS, db.settings || {});
+  if (!Array.isArray(db.settings.tiers) || db.settings.tiers.length !== 3) {
+    db.settings.tiers = DEFAULT_SETTINGS.tiers.slice();
+  }
+  if (!Array.isArray(db.rates) || db.rates.length === 0) db.rates = JSON.parse(JSON.stringify(DEFAULT_RATES));
+  if (!Array.isArray(db.species) || db.species.length === 0) db.species = JSON.parse(JSON.stringify(DEFAULT_SPECIES));
+  if (!Array.isArray(db.serviceTypes) || db.serviceTypes.length === 0) db.serviceTypes = DEFAULT_SERVICE_TYPES.slice();
+  if (!Array.isArray(db.categories) || db.categories.length === 0) db.categories = DEFAULT_CATEGORIES.slice();
+  if (!db.meta) db.meta = { rateRef:'', rateEffective:'' };
+  if (!db.counters) db.counters = {};
+  if (!Array.isArray(db.quotations)) db.quotations = [];
+}
+let storageWarned = false;
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+  catch (e) {
+    if (!storageWarned) {
+      storageWarned = true;   // เตือนครั้งเดียวต่อการเปิดใช้งาน จะได้ไม่ขึ้นกล่องข้อความซ้ำ ๆ
+      alert('บันทึกข้อมูลลงเครื่องไม่สำเร็จ (พื้นที่จัดเก็บของเบราว์เซอร์เต็ม หรือถูกปิดกั้น)\n' +
+            'กรุณาใช้ปุ่ม “สำรองข้อมูล” เก็บไฟล์ไว้ก่อนปิดหน้าต่าง\n\nรายละเอียด: ' + e.message);
+    }
+  }
+}
+
+/* ---------------- เครื่องมือทั่วไป ---------------- */
+const $ = (id) => document.getElementById(id);
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+function num(v) { const n = parseFloat(v); return isFinite(n) ? n : 0; }
+function money(n) { return num(n).toLocaleString('th-TH', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function todayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function thaiDate(iso) {
+  if (!iso) return '-';
+  const p = String(iso).split('-');
+  if (p.length !== 3) return iso;
+  const d = new Date(+p[0], +p[1]-1, +p[2]);
+  if (isNaN(d.getTime())) return iso;
+  return d.getDate() + ' ' + TH_MONTHS[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+}
+function addDays(iso, days) {
+  if (!iso) return '';
+  const p = String(iso).split('-');
+  const d = new Date(+p[0], +p[1]-1, +p[2]);
+  if (isNaN(d.getTime())) return '';
+  d.setDate(d.getDate() + num(days));
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function daysBetween(a, b) {
+  if (!a || !b) return 0;
+  const pa = String(a).split('-'), pb = String(b).split('-');
+  const da = new Date(+pa[0], +pa[1]-1, +pa[2]), dbb = new Date(+pb[0], +pb[1]-1, +pb[2]);
+  if (isNaN(da.getTime()) || isNaN(dbb.getTime())) return 0;
+  return Math.round((dbb - da) / 86400000) + 1;   // นับรวมวันเริ่มและวันสิ้นสุด
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ---------------- จำนวนเงินเป็นตัวอักษร ---------------- */
+const TH_DIGITS = ['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'];
+const TH_PLACES = ['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+function readIntTh(s) {
+  s = String(s).replace(/^0+/, '');
+  if (s === '') return '';
+  if (s.length > 6) return readIntTh(s.slice(0, s.length-6)) + 'ล้าน' + readIntTh(s.slice(-6));
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const d = +s[i], pos = s.length - i - 1;
+    if (d === 0) continue;
+    if (pos === 0) out += (d === 1 && s.length > 1) ? 'เอ็ด' : TH_DIGITS[d];
+    else if (pos === 1) out += (d === 1) ? 'สิบ' : (d === 2 ? 'ยี่สิบ' : TH_DIGITS[d] + 'สิบ');
+    else out += TH_DIGITS[d] + TH_PLACES[pos];
+  }
+  return out;
+}
+function bahtText(n) {
+  n = Math.round(num(n) * 100) / 100;
+  const neg = n < 0; n = Math.abs(n);
+  const int = Math.floor(n), sat = Math.round((n - int) * 100);
+  if (int === 0 && sat === 0) return 'ศูนย์บาทถ้วน';
+  let s = '';
+  if (int > 0) s += readIntTh(String(int)) + 'บาท';
+  if (sat > 0) s += readIntTh(String(sat)) + 'สตางค์';
+  else s += 'ถ้วน';
+  return (neg ? 'ลบ' : '') + s;
+}
+
+/* ---------------- เลขที่เอกสาร ---------------- */
+function periodYearCE(iso) {
+  const p = String(iso || todayIso()).split('-');
+  let y = +p[0], m = +p[1];
+  if (!isFinite(y)) { const d = new Date(); y = d.getFullYear(); m = d.getMonth()+1; }
+  if (db.settings.fiscal === 'yes' && m >= 10) y += 1;   // ปีงบประมาณเริ่ม 1 ตุลาคม
+  return y;
+}
+function yearToken(ceYear) {
+  const be = ceYear + 543;
+  switch (db.settings.yearFmt) {
+    case 'be2': return String(be).slice(-2);
+    case 'ce4': return String(ceYear);
+    case 'ce2': return String(ceYear).slice(-2);
+    default:    return String(be);
+  }
+}
+function buildNo(ceYear, run) {
+  const s = db.settings;
+  const digits = Math.max(2, Math.min(6, num(s.runDigits) || 3));
+  const body = (s.docCode || '') + yearToken(ceYear) + '-' + String(run).padStart(digits, '0');
+  return s.prefix ? (s.prefix + '/' + body) : body;
+}
+function nextRunFor(ceYear) {
+  const key = String(ceYear);
+  let run = num(db.counters[key]) || 1;
+  const used = new Set(db.quotations.map(q => q.no));
+  while (used.has(buildNo(ceYear, run))) run++;
+  return run;
+}
+function previewNo() {
+  // อ่านค่าจากฟอร์มตั้งค่าเฉพาะตอนที่ผู้ใช้อยู่ในหน้าตั้งค่า เพื่อไม่ให้ค่าที่ยังไม่กดบันทึกไปมีผลกับหน้าอื่น
+  const setPage = $('page-settings');
+  if (setPage && setPage.classList.contains('active')) readSettingsForm();
+  const y = periodYearCE($('qDate') && $('qDate').value ? $('qDate').value : todayIso());
+  $('noPreview').textContent = buildNo(y, num($('sNextRun').value) || nextRunFor(y));
+}
+
+/* ================= หน้าตั้งค่าระบบ ================= */
+function fillSettingsForm() {
+  const s = db.settings;
+  $('sOrgTh').value = s.orgTh; $('sOrgEn').value = s.orgEn; $('sOrgAddr').value = s.orgAddr;
+  $('sOrgPhone').value = s.orgPhone; $('sOrgEmail').value = s.orgEmail; $('sOrgWeb').value = s.orgWeb;
+  $('sOrgTaxId').value = s.orgTaxId;
+  $('sPrefix').value = s.prefix; $('sDocCode').value = s.docCode; $('sYearFmt').value = s.yearFmt;
+  $('sRunDigits').value = s.runDigits; $('sFiscal').value = s.fiscal;
+  $('sValidDays').value = s.validDays; $('sVatRate').value = s.vatRate;
+  $('sTier0').value = s.tiers[0]; $('sTier1').value = s.tiers[1]; $('sTier2').value = s.tiers[2];
+  $('sPreparer').value = s.preparer; $('sPreparerPos').value = s.preparerPos;
+  $('sApprover').value = s.approver; $('sApproverPos').value = s.approverPos;
+  $('sAccDays').value = s.accDays; $('sPrintCopy').value = s.printCopy; $('sTerms').value = s.terms;
+  $('sNextRun').value = nextRunFor(periodYearCE(todayIso()));
+}
+function readSettingsForm() {
+  const s = db.settings;
+  s.orgTh = $('sOrgTh').value.trim(); s.orgEn = $('sOrgEn').value.trim(); s.orgAddr = $('sOrgAddr').value.trim();
+  s.orgPhone = $('sOrgPhone').value.trim(); s.orgEmail = $('sOrgEmail').value.trim();
+  s.orgWeb = $('sOrgWeb').value.trim(); s.orgTaxId = $('sOrgTaxId').value.trim();
+  s.prefix = $('sPrefix').value.trim(); s.docCode = $('sDocCode').value.trim();
+  s.yearFmt = $('sYearFmt').value; s.runDigits = num($('sRunDigits').value) || 3;
+  s.fiscal = $('sFiscal').value; s.validDays = num($('sValidDays').value) || 30;
+  s.vatRate = num($('sVatRate').value);
+  s.tiers = [$('sTier0').value.trim(), $('sTier1').value.trim(), $('sTier2').value.trim()];
+  s.preparer = $('sPreparer').value.trim(); s.preparerPos = $('sPreparerPos').value.trim();
+  s.approver = $('sApprover').value.trim(); s.approverPos = $('sApproverPos').value.trim();
+  s.accDays = num($('sAccDays').value); s.printCopy = $('sPrintCopy').value; s.terms = $('sTerms').value;
+}
+function saveSettings() {
+  readSettingsForm();
+  const y = periodYearCE(todayIso());
+  db.counters[String(y)] = Math.max(1, num($('sNextRun').value) || 1);
+  save();
+  fillTierSelect(); renderRates(); fillRatePicker(); renderAutoPanels(); previewNo();
+  toast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+}
+
+/* ================= หน้าอัตราค่าบริการ ================= */
+function saveRatesMeta() {
+  db.meta.rateRef = $('rateRef').value.trim();
+  db.meta.rateEffective = $('rateEffective').value;
+  save(); toast('บันทึกข้อมูลอ้างอิงประกาศแล้ว');
+}
+function renderRates() {
+  ['thTier0','thTier1','thTier2'].forEach((id, i) => { $(id).textContent = db.settings.tiers[i]; });
+  $('rateRef').value = db.meta.rateRef || '';
+  $('rateEffective').value = db.meta.rateEffective || '';
+  const basisOpts = ['cageDay','animalDay','animal','perUse','fixed'];
+  const autoOpts = [['husbandry','ก. ค่าเลี้ยง'], ['procedure','ข. หัตถการ/อื่น ๆ'], ['', 'ไม่แสดง']];
+  const body = $('ratesBody');
+  body.innerHTML = db.rates.map((r, i) => `
+    <tr>
+      <td><input value="${esc(r.code)}" onchange="updRate(${i},'code',this.value)"></td>
+      <td><select onchange="updRate(${i},'cat',this.value)">${
+        db.categories.map(c => `<option${c === r.cat ? ' selected' : ''}>${esc(c)}</option>`).join('') +
+        (db.categories.indexOf(r.cat) < 0 ? `<option selected>${esc(r.cat)}</option>` : '')}</select></td>
+      <td><input value="${esc(r.name)}" onchange="updRate(${i},'name',this.value)"></td>
+      <td><input value="${esc(r.unit)}" onchange="updRate(${i},'unit',this.value)"></td>
+      <td><select onchange="updRate(${i},'basis',this.value)">${
+        basisOpts.map(b => `<option${b === r.basis ? ' selected' : ''}>${b}</option>`).join('')}</select></td>
+      <td><select onchange="updRate(${i},'auto',this.value)">${
+        autoOpts.map(o => `<option value="${o[0]}"${o[0] === (r.auto || '') ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></td>
+      <td><input value="${esc(Array.isArray(r.species) ? r.species.join(',') : '')}"
+                 placeholder="ทุกชนิด" title="ใส่รหัสชนิดสัตว์คั่นด้วยเครื่องหมายจุลภาค เว้นว่าง = ใช้ได้ทุกชนิด"
+                 onchange="updRate(${i},'species',this.value)"></td>
+      ${[0,1,2].map(t => `<td class="num"><input class="num" type="number" step="0.01" value="${num(r.r[t])}" onchange="updRate(${i},'r${t}',this.value)"></td>`).join('')}
+      <td class="ctr"><button class="btn danger-outline sm" title="ลบอัตรานี้" onclick="delRate(${i})">✕</button></td>
+    </tr>`).join('');
+}
+function updRate(i, field, val) {
+  const r = db.rates[i]; if (!r) return;
+  if (field.charAt(0) === 'r' && field.length === 2) r.r[+field.charAt(1)] = num(val);
+  else if (field === 'species') {
+    const keys = String(val).split(',').map(x => x.trim()).filter(Boolean);
+    r.species = keys.length ? keys : null;   // null = ใช้ได้ทุกชนิดสัตว์
+  }
+  else if (field === 'auto') r.auto = val || null;
+  else r[field] = val;
+  save(); fillRatePicker(); renderAutoPanels();
+}
+function addRate() {
+  db.rates.push({
+    code: 'NEW-' + (db.rates.length + 1),
+    cat: db.categories[db.categories.length - 1] || 'อื่น ๆ',
+    name: '(รายการบริการใหม่ — แก้ชื่อที่นี่)', unit: 'รายการ', basis: 'perUse',
+    r: [0, 0, 0], auto: 'procedure', species: null
+  });
+  save(); renderRates(); fillRatePicker(); renderAutoPanels();
+  toast('เพิ่มรายการบริการใหม่แล้ว — แก้ชื่อและอัตราในแถวล่างสุด');
+  const body = $('ratesBody');
+  if (body.lastElementChild) body.lastElementChild.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+function delRate(i) {
+  if (!confirm('ลบอัตรา "' + db.rates[i].name + '" ใช่หรือไม่?\nรายการที่ออกใบเสนอราคาไปแล้วจะไม่เปลี่ยนแปลง')) return;
+  db.rates.splice(i, 1); save(); renderRates(); fillRatePicker(); renderAutoPanels();
+}
+function resetRates() {
+  if (!confirm('คืนตารางอัตราค่าบริการกลับเป็นค่าตั้งต้นตัวอย่างทั้งหมด?\nอัตราที่แก้ไขไว้จะหายไป')) return;
+  db.rates = JSON.parse(JSON.stringify(DEFAULT_RATES));
+  save(); renderRates(); fillRatePicker(); renderAutoPanels(); toast('คืนค่าตั้งต้นแล้ว');
+}
+
+/* ================= ข้อมูลหลัก (หลังบ้าน) ================= */
+function moveInArray(arr, i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= arr.length) return false;
+  const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  return true;
+}
+function orderBtns(fn, i, len) {
+  return `<button class="btn ghost sm" onclick="${fn}(${i},-1)"${i === 0 ? ' disabled' : ''}>▲</button>
+          <button class="btn ghost sm" onclick="${fn}(${i},1)"${i === len-1 ? ' disabled' : ''}>▼</button>`;
+}
+function renderMaster() {
+  // --- ประเภทบริการ ---
+  $('svcTypeBody').innerHTML = db.serviceTypes.length === 0
+    ? '<tr><td colspan="4" class="empty">ยังไม่มีประเภทบริการ</td></tr>'
+    : db.serviceTypes.map((s, i) => `
+      <tr>
+        <td class="ctr">${i+1}</td>
+        <td><input value="${esc(s)}" onchange="updServiceType(${i},this.value)"></td>
+        <td class="ctr">${orderBtns('moveServiceType', i, db.serviceTypes.length)}</td>
+        <td class="ctr"><button class="btn danger-outline sm" onclick="delServiceType(${i})">✕</button></td>
+      </tr>`).join('');
+
+  // --- ชนิดสัตว์ ---
+  $('speciesBody').innerHTML = db.species.length === 0
+    ? '<tr><td colspan="6" class="empty">ยังไม่มีชนิดสัตว์</td></tr>'
+    : db.species.map((s, i) => `
+      <tr>
+        <td><input value="${esc(s.key)}" onchange="updSpecies(${i},'key',this.value)"></td>
+        <td><input value="${esc(s.label)}" onchange="updSpecies(${i},'label',this.value)"></td>
+        <td class="num"><input class="num" type="number" min="1" step="1" value="${num(s.perCage) || 1}" onchange="updSpecies(${i},'perCage',this.value)"></td>
+        <td><input value="${esc(s.note)}" onchange="updSpecies(${i},'note',this.value)"></td>
+        <td class="ctr">${orderBtns('moveSpecies', i, db.species.length)}</td>
+        <td class="ctr"><button class="btn danger-outline sm" onclick="delSpecies(${i})">✕</button></td>
+      </tr>`).join('');
+
+  // --- หมวดอัตรา ---
+  $('catBody').innerHTML = db.categories.length === 0
+    ? '<tr><td colspan="5" class="empty">ยังไม่มีหมวด</td></tr>'
+    : db.categories.map((c, i) => `
+      <tr>
+        <td class="ctr">${i+1}</td>
+        <td><input value="${esc(c)}" onchange="updCategory(${i},this.value)"></td>
+        <td class="ctr">${db.rates.filter(r => r.cat === c).length}</td>
+        <td class="ctr">${orderBtns('moveCategory', i, db.categories.length)}</td>
+        <td class="ctr"><button class="btn danger-outline sm" onclick="delCategory(${i})">✕</button></td>
+      </tr>`).join('');
+
+  const hint = $('spKeyHint');
+  if (hint) hint.textContent = db.species.slice(0, 2).map(s => s.key).join(',') || 'mouse,rat';
+}
+function afterMasterChange() {
+  save(); renderMaster(); fillStaticSelects(); renderRates(); fillRatePicker(); renderAutoPanels();
+}
+
+/* ประเภทบริการ */
+function addServiceType() {
+  db.serviceTypes.push('(ประเภทบริการใหม่)'); afterMasterChange();
+  toast('เพิ่มประเภทบริการแล้ว — แก้ชื่อในแถวล่างสุด');
+}
+function updServiceType(i, v) {
+  const name = String(v).trim();
+  if (!name) { toast('ชื่อประเภทบริการว่างไม่ได้'); renderMaster(); return; }
+  db.serviceTypes[i] = name; afterMasterChange();
+}
+function moveServiceType(i, d) { if (moveInArray(db.serviceTypes, i, d)) afterMasterChange(); }
+function delServiceType(i) {
+  const used = db.quotations.filter(q => q.serviceType === db.serviceTypes[i]).length;
+  if (!confirm('ลบประเภทบริการ "' + db.serviceTypes[i] + '"?' +
+      (used ? '\n\nมีใบเสนอราคา ' + used + ' ฉบับที่ใช้ประเภทนี้อยู่ — ข้อมูลในใบเดิมจะยังคงเดิม' : ''))) return;
+  db.serviceTypes.splice(i, 1); afterMasterChange();
+}
+
+/* ชนิดสัตว์ */
+function addSpecies() {
+  let k = 'sp' + (db.species.length + 1);
+  while (db.species.some(s => s.key === k)) k += 'x';
+  db.species.push({ key:k, label:'(ชนิดสัตว์ใหม่)', perCage:1, note:'' });
+  afterMasterChange(); toast('เพิ่มชนิดสัตว์แล้ว — แก้รหัสและชื่อในแถวล่างสุด');
+}
+function updSpecies(i, field, v) {
+  const s = db.species[i]; if (!s) return;
+  if (field === 'key') {
+    const k = String(v).trim().replace(/[^A-Za-z0-9_-]/g, '');
+    if (!k) { toast('รหัสชนิดสัตว์ต้องเป็นตัวอักษรอังกฤษหรือตัวเลข'); renderMaster(); return; }
+    if (db.species.some((x, j) => j !== i && x.key === k)) { toast('รหัส "' + k + '" ซ้ำกับชนิดอื่น'); renderMaster(); return; }
+    const old = s.key;
+    s.key = k;
+    // ตามไปแก้การผูกในตารางอัตราค่าบริการให้ด้วย
+    db.rates.forEach(r => {
+      if (Array.isArray(r.species)) r.species = r.species.map(x => x === old ? k : x);
+    });
+  }
+  else if (field === 'perCage') s.perCage = Math.max(1, Math.round(num(v)) || 1);
+  else s[field] = String(v).trim();
+  afterMasterChange();
+  if ($('qSpecies').value === s.key) onSpeciesChange();
+}
+function moveSpecies(i, d) { if (moveInArray(db.species, i, d)) afterMasterChange(); }
+function delSpecies(i) {
+  const s = db.species[i];
+  const usedRates = db.rates.filter(r => Array.isArray(r.species) && r.species.indexOf(s.key) >= 0).length;
+  if (!confirm('ลบชนิดสัตว์ "' + s.label + '"?' +
+      (usedRates ? '\n\nมีอัตราค่าบริการ ' + usedRates + ' รายการที่ผูกกับชนิดนี้ — การผูกจะถูกลบออกด้วย' : ''))) return;
+  db.rates.forEach(r => {
+    if (Array.isArray(r.species)) {
+      const left = r.species.filter(x => x !== s.key);
+      r.species = left.length ? left : null;
+    }
+  });
+  db.species.splice(i, 1);
+  afterMasterChange();
+}
+
+/* หมวดอัตรา */
+function addCategory() {
+  db.categories.push('(หมวดใหม่)'); afterMasterChange();
+  toast('เพิ่มหมวดแล้ว — แก้ชื่อในแถวล่างสุด');
+}
+function updCategory(i, v) {
+  const name = String(v).trim();
+  if (!name) { toast('ชื่อหมวดว่างไม่ได้'); renderMaster(); return; }
+  const old = db.categories[i];
+  db.categories[i] = name;
+  db.rates.forEach(r => { if (r.cat === old) r.cat = name; });   // เปลี่ยนชื่อหมวดให้รายการที่ใช้อยู่ตามไปด้วย
+  afterMasterChange();
+}
+function moveCategory(i, d) { if (moveInArray(db.categories, i, d)) afterMasterChange(); }
+function delCategory(i) {
+  const c = db.categories[i];
+  const used = db.rates.filter(r => r.cat === c).length;
+  if (used) { alert('ลบหมวด "' + c + '" ไม่ได้ เพราะยังมีอัตราค่าบริการ ' + used + ' รายการอยู่ในหมวดนี้\nกรุณาย้ายรายการไปหมวดอื่นก่อน'); return; }
+  if (!confirm('ลบหมวด "' + c + '"?')) return;
+  db.categories.splice(i, 1); afterMasterChange();
+}
+
+/* ================= ตัวเลือกในฟอร์ม ================= */
+function fillTierSelect() {
+  const cur = $('qTier').value;
+  $('qTier').innerHTML = db.settings.tiers.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join('');
+  if (cur !== '') $('qTier').value = cur;
+}
+function fillStaticSelects() {
+  const sp = $('qSpecies').value, st = $('qServiceType').value;
+  $('qSpecies').innerHTML = db.species.map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
+  $('qServiceType').innerHTML = db.serviceTypes.map(s => `<option>${esc(s)}</option>`).join('');
+  if (sp) $('qSpecies').value = sp;
+  if (st) $('qServiceType').value = st;
+  if (!$('qSpecies').value) $('qSpecies').selectedIndex = 0;
+  if (!$('qServiceType').value) $('qServiceType').selectedIndex = 0;
+}
+function fillRatePicker() {
+  const t = tierIndex();
+  const groups = {};
+  db.rates.forEach((r, i) => { (groups[r.cat] = groups[r.cat] || []).push({ r, i }); });
+  $('ratePicker').innerHTML = Object.keys(groups).map(cat =>
+    `<optgroup label="${esc(cat)}">` + groups[cat].map(o =>
+      `<option value="${o.i}">${esc(o.r.code)} — ${esc(o.r.name)} (${money(o.r.r[t])} บ./${esc(o.r.unit)})</option>`
+    ).join('') + '</optgroup>').join('');
+}
+function tierIndex() { const v = parseInt($('qTier').value, 10); return isFinite(v) ? v : 0; }
+/* เลือกค่าใน dropdown ถ้าไม่มีตัวเลือกนั้นแล้ว ให้เพิ่มเข้าไปชั่วคราว (ใช้กับใบเสนอราคาเก่า) */
+function ensureOption(sel, value, label) {
+  if (!value) { sel.selectedIndex = 0; return; }
+  const has = Array.prototype.some.call(sel.options, o => o.value === value);
+  if (!has) {
+    const o = document.createElement('option');
+    o.value = value; o.textContent = (label || value) + ' (ไม่มีในข้อมูลหลักแล้ว)';
+    sel.appendChild(o);
+  }
+  sel.value = value;
+}
+function onTierChange() { fillRatePicker(); renderAutoPanels(); }
+
+/* ================= ตัวช่วยคำนวณอัตโนมัติ ================= */
+function speciesInfo() {
+  return db.species.find(s => s.key === $('qSpecies').value) || db.species[0] ||
+         { key:'', label:'-', perCage:1, note:'' };
+}
+function onSpeciesChange() {
+  const sp = speciesInfo();
+  $('qPerCage').value = sp.perCage;
+  $('densityHint').textContent = sp.note;
+  renderAutoPanels(true);   // เปลี่ยนชนิดสัตว์ = เลือกรายการค่าเลี้ยงให้ใหม่ตามชนิดที่เลือก
+  recalcHelper();
+}
+function helperValues() {
+  const animals = Math.max(0, Math.round(num($('qAnimals').value)));
+  const perCage = Math.max(1, Math.round(num($('qPerCage').value)) || 1);
+  const cages = animals > 0 ? Math.ceil(animals / perCage) : 0;
+  const studyDays = daysBetween($('qStart').value, $('qEnd').value);
+  const acc = Math.max(0, Math.round(num($('qAcc').value)));
+  const days = studyDays > 0 ? studyDays + acc : acc;
+  return { animals, perCage, cages, studyDays, acc, days };
+}
+function recalcHelper() {
+  const h = helperValues();
+  $('qCages').value = h.cages;
+  $('qDays').value = h.days;
+  const sp = speciesInfo();
+  let msg = `<b>ผลคำนวณอัตโนมัติ:</b> สัตว์ ${h.animals} ตัว ÷ ${h.perCage} ตัว/กรง = <b>${h.cages} กรง</b> · ` +
+            `ระยะทดลอง ${h.studyDays} วัน + ปรับสภาพ ${h.acc} วัน = <b>${h.days} วัน</b> · ` +
+            `รวม <b>${h.cages * h.days} กรง-วัน</b> / <b>${h.animals * h.days} ตัว-วัน</b><br>` +
+            `<span class="muted">มาตรฐานความหนาแน่น ${esc(sp.label)}: ${esc(sp.note)}</span>`;
+  if (h.studyDays <= 0 && ($('qStart').value || $('qEnd').value)) {
+    msg += '<br><b style="color:#b9770e">⚠ ตรวจสอบช่วงวันที่: วันสิ้นสุดต้องไม่อยู่ก่อนวันเริ่มเลี้ยง</b>';
+  }
+  $('helperNote').innerHTML = msg;
+  // อัปเดตจำนวนหน่วยของรายการที่คำนวณอัตโนมัติ
+  document.querySelectorAll('#autoHusbandry .autoqty, #autoProcedures .autoqty').forEach(inp => {
+    const r = db.rates[+inp.dataset.idx];
+    if (r && r.basis !== 'perUse') inp.value = computeQty(r, h);
+  });
+}
+function computeQty(rate, h) {
+  h = h || helperValues();
+  switch (rate.basis) {
+    case 'cageDay':   return h.cages * h.days;
+    case 'animalDay': return h.animals * h.days;
+    case 'animal':    return h.animals;
+    case 'fixed':     return 1;
+    default:          return 0;    // perUse — ผู้ใช้กรอกเอง
+  }
+}
+function renderAutoPanels(resetHusbandry) {
+  const t = tierIndex(), h = helperValues(), spKey = $('qSpecies').value;
+  const checkedNow = {};
+  document.querySelectorAll('#autoHusbandry input[type=checkbox], #autoProcedures input[type=checkbox]')
+    .forEach(cb => { checkedNow[cb.dataset.idx] = cb.checked; });
+  const manualNow = {};
+  document.querySelectorAll('#autoHusbandry .autoqty, #autoProcedures .autoqty')
+    .forEach(inp => { manualNow[inp.dataset.idx] = inp.value; });
+
+  // ค่าเลี้ยงตั้งต้น: ติ๊กให้เฉพาะรายการแรกที่ตรงกับชนิดสัตว์ที่เลือก (กันการคิดซ้ำซ้อนหลายแบบกรง)
+  const firstForSpecies = db.rates.findIndex(r =>
+    r.auto === 'husbandry' && Array.isArray(r.species) && r.species.indexOf(spKey) >= 0);
+
+  const box = (i, r) => {
+    const auto = r.basis !== 'perUse';
+    const qty = auto ? computeQty(r, h) : (manualNow[i] !== undefined ? manualNow[i] : 0);
+    let checked = (resetHusbandry && r.auto === 'husbandry') ? undefined : checkedNow[i];
+    if (checked === undefined) checked = (i === firstForSpecies);
+    const dim = (r.auto === 'husbandry' && Array.isArray(r.species) && r.species.indexOf(spKey) < 0) ? ';opacity:.55' : '';
+    return `<label style="display:flex;gap:9px;align-items:center;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:#fff${dim}">
+      <input type="checkbox" data-idx="${i}" style="width:auto;flex:none"${checked ? ' checked' : ''}>
+      <span style="flex:1;font-size:13.3px;line-height:1.35">${esc(r.code)} — ${esc(r.name)}
+        <br><span class="muted" style="font-size:12px">${money(r.r[t])} บาท/${esc(r.unit)} · ฐาน ${esc(r.basis)}</span></span>
+      <input type="number" class="autoqty num" data-idx="${i}" value="${qty}" min="0" step="0.01"
+             title="จำนวนหน่วย" style="width:76px;text-align:right;padding:5px 7px;border:1px solid var(--border);border-radius:6px;font-family:inherit${auto ? ';background:#f2f5f8' : ''}">
+    </label>`;
+  };
+  $('autoHusbandry').innerHTML = db.rates.map((r, i) => r.auto === 'husbandry' ? box(i, r) : '').join('') ||
+    '<p class="muted">ไม่มีรายการในหมวดนี้</p>';
+  $('autoProcedures').innerHTML = db.rates.map((r, i) => r.auto === 'procedure' ? box(i, r) : '').join('') ||
+    '<p class="muted">ไม่มีรายการในหมวดนี้</p>';
+}
+function generateItems(replace) {
+  const t = tierIndex(), h = helperValues();
+  if (replace) curItems = [];
+  let added = 0, skipped = 0;
+  document.querySelectorAll('#autoHusbandry input[type=checkbox]:checked, #autoProcedures input[type=checkbox]:checked')
+    .forEach(cb => {
+      const i = +cb.dataset.idx, r = db.rates[i];
+      if (!r) return;
+      const qtyInput = document.querySelector('.autoqty[data-idx="' + i + '"]');
+      const qty = num(qtyInput ? qtyInput.value : computeQty(r, h));
+      if (qty <= 0) { skipped++; return; }
+      curItems.push({ code:r.code, name:r.name, unit:r.unit, qty:qty, price:num(r.r[t]), disc:0 });
+      added++;
+    });
+  renderItems();
+  toast(added > 0
+    ? `สร้างรายการอัตโนมัติ ${added} รายการ` + (skipped ? ` (ข้าม ${skipped} รายการที่จำนวนเป็น 0)` : '')
+    : 'ยังไม่ได้เลือกรายการ หรือจำนวนหน่วยเป็น 0');
+}
+
+/* ================= รายการค่าบริการ ================= */
+function addItemFromPicker() {
+  const i = +$('ratePicker').value, r = db.rates[i];
+  if (!r) { toast('ยังไม่มีอัตราให้เลือก'); return; }
+  const h = helperValues();
+  curItems.push({ code:r.code, name:r.name, unit:r.unit, qty:computeQty(r, h) || 1, price:num(r.r[tierIndex()]), disc:0 });
+  renderItems();
+}
+function addItemRow() {
+  curItems.push({ code:'', name:'', unit:'', qty:1, price:0, disc:0 });
+  renderItems();
+}
+function delItem(i) { curItems.splice(i, 1); renderItems(); }
+function updItem(i, field, val) {
+  const it = curItems[i]; if (!it) return;
+  it[field] = (field === 'qty' || field === 'price' || field === 'disc') ? num(val) : val;
+  renderItems();
+}
+function itemAmount(it) {
+  const gross = num(it.qty) * num(it.price);
+  return gross - gross * num(it.disc) / 100;
+}
+function renderItems() {
+  const body = $('itemsBody');
+  if (curItems.length === 0) {
+    body.innerHTML = '<tr><td colspan="9" class="empty">ยังไม่มีรายการ — ใช้ปุ่ม “สร้างรายการอัตโนมัติ” ในขั้นตอนที่ 4 หรือเพิ่มจากตารางอัตรา</td></tr>';
+  } else {
+    body.innerHTML = curItems.map((it, i) => `
+      <tr>
+        <td class="ctr">${i+1}</td>
+        <td><input value="${esc(it.code)}" onchange="updItem(${i},'code',this.value)"></td>
+        <td><input value="${esc(it.name)}" onchange="updItem(${i},'name',this.value)"></td>
+        <td><input value="${esc(it.unit)}" onchange="updItem(${i},'unit',this.value)"></td>
+        <td class="num"><input class="num" type="number" step="0.01" value="${num(it.qty)}" onchange="updItem(${i},'qty',this.value)"></td>
+        <td class="num"><input class="num" type="number" step="0.01" value="${num(it.price)}" onchange="updItem(${i},'price',this.value)"></td>
+        <td class="num"><input class="num" type="number" step="0.01" value="${num(it.disc)}" onchange="updItem(${i},'disc',this.value)"></td>
+        <td class="num"><b>${money(itemAmount(it))}</b></td>
+        <td class="ctr"><button class="btn danger-outline sm" title="ลบรายการ" onclick="delItem(${i})">✕</button></td>
+      </tr>`).join('');
+  }
+  recalcTotals();
+}
+function totals() {
+  let gross = 0, itemDisc = 0;
+  curItems.forEach(it => {
+    const g = num(it.qty) * num(it.price);
+    gross += g; itemDisc += g * num(it.disc) / 100;
+  });
+  const billDisc = num($('qBillDisc').value);
+  const after = Math.max(0, gross - itemDisc - billDisc);
+  const vatRate = $('qVatOn').checked ? num(db.settings.vatRate) : 0;
+  const vat = after * vatRate / 100;
+  return { gross, itemDisc, billDisc, after, vatRate, vat, grand: after + vat };
+}
+function recalcTotals() {
+  const t = totals();
+  $('tSub').textContent = money(t.gross);
+  $('tItemDisc').textContent = money(t.itemDisc);
+  $('tAfter').textContent = money(t.after);
+  $('vatLabel').textContent = '(' + num(db.settings.vatRate) + '%)';
+  $('tVat').textContent = money(t.vat);
+  $('tGrand').textContent = money(t.grand);
+  $('tWords').textContent = bahtText(t.grand);
+}
+function syncValidUntil() {
+  const d = $('qDate').value;
+  if (d && !$('qValidUntil')._touched) $('qValidUntil').value = addDays(d, num(db.settings.validDays));
+  previewNo();
+}
+
+/* ================= บันทึก / ทะเบียน ================= */
+function collectForm() {
+  const h = helperValues();
+  const t = totals();
+  return {
+    id: editingId || ('Q' + Date.now()),
+    no: $('qNo').value.trim(),
+    date: $('qDate').value,
+    validUntil: $('qValidUntil').value,
+    status: $('qStatus').value,
+    serviceNo: $('qServiceNo').value.trim(),
+    studyNo: $('qStudyNo').value.trim(),
+    tier: tierIndex(),
+    tierName: db.settings.tiers[tierIndex()],
+    custName: $('qCustName').value.trim(),
+    custOrg: $('qCustOrg').value.trim(),
+    custAddr: $('qCustAddr').value.trim(),
+    custContact: $('qCustContact').value.trim(),
+    custPhone: $('qCustPhone').value.trim(),
+    custEmail: $('qCustEmail').value.trim(),
+    custTaxId: $('qCustTaxId').value.trim(),
+    project: $('qProject').value.trim(),
+    serviceType: $('qServiceType').value,
+    species: $('qSpecies').value,
+    speciesLabel: speciesInfo().label,
+    animals: h.animals, perCage: h.perCage, cages: h.cages,
+    start: $('qStart').value, end: $('qEnd').value,
+    accDays: h.acc, studyDays: h.studyDays, totalDays: h.days,
+    items: JSON.parse(JSON.stringify(curItems)),
+    billDisc: t.billDisc, vatOn: $('qVatOn').checked, vatRate: t.vatRate,
+    sub: t.gross, itemDisc: t.itemDisc, after: t.after, vat: t.vat, grand: t.grand,
+    terms: $('qTerms').value,
+    preparer: $('qPreparer').value.trim(), preparerPos: $('qPreparerPos').value.trim(),
+    approver: $('qApprover').value.trim(), approverPos: $('qApproverPos').value.trim(),
+    internal: $('qInternal').value.trim(),
+    rateRef: db.meta.rateRef, rateEffective: db.meta.rateEffective,
+    updatedAt: new Date().toISOString()
+  };
+}
+function validateForm() {
+  const errs = [];
+  if (!$('qDate').value) errs.push('ยังไม่ได้ระบุวันที่ออกใบเสนอราคา');
+  if (!$('qCustName').value.trim()) errs.push('ยังไม่ได้ระบุชื่อผู้ขอรับบริการ / Sponsor');
+  if (!$('qProject').value.trim()) errs.push('ยังไม่ได้ระบุชื่อโครงการ / ขอบเขตงาน');
+  if (curItems.length === 0) errs.push('ยังไม่มีรายการค่าบริการ');
+  if (curItems.some(it => !String(it.name).trim())) errs.push('มีรายการที่ยังไม่ได้ระบุชื่อรายการ');
+  if (totals().grand <= 0) errs.push('ยอดรวมทั้งสิ้นเป็น 0 — ตรวจสอบจำนวนหน่วยและราคาต่อหน่วย');
+  return errs;
+}
+function saveQuotation() {
+  const errs = validateForm();
+  const warn = $('saveWarn');
+  if (errs.length) {
+    warn.innerHTML = '<b>ยังบันทึกไม่ได้:</b><ul class="plain" style="margin-top:5px">' +
+      errs.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>';
+    warn.style.display = 'block';
+    warn.scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
+  warn.style.display = 'none';
+  const q = collectForm();
+  if (!q.no) {
+    const y = periodYearCE(q.date);
+    const run = nextRunFor(y);
+    q.no = buildNo(y, run);
+    db.counters[String(y)] = run + 1;
+    $('qNo').value = q.no;
+  }
+  const idx = db.quotations.findIndex(x => x.id === q.id);
+  if (idx >= 0) { q.createdAt = db.quotations[idx].createdAt; db.quotations[idx] = q; }
+  else { q.createdAt = q.updatedAt; db.quotations.unshift(q); }
+  editingId = q.id;
+  $('editingBadge').style.display = ''; $('editingBadge').textContent = 'บันทึกแล้ว: ' + q.no;
+  save(); renderList(); fillSettingsForm(); previewNo();
+  toast('บันทึกเรียบร้อย — เลขที่ ' + q.no);
+}
+function newQuotation() {
+  if (curItems.length && !confirm('เริ่มใบเสนอราคาฉบับใหม่? ข้อมูลที่ยังไม่บันทึกจะหายไป')) return;
+  editingId = null; curItems = [];
+  const s = db.settings;
+  ['qNo','qServiceNo','qStudyNo','qCustName','qCustOrg','qCustAddr','qCustContact','qCustPhone',
+   'qCustEmail','qCustTaxId','qProject','qInternal'].forEach(id => { $(id).value = ''; });
+  $('qDate').value = todayIso();
+  $('qValidUntil')._touched = false;
+  $('qValidUntil').value = addDays(todayIso(), s.validDays);
+  $('qStatus').value = 'ร่าง';
+  $('qTier').value = '0';
+  $('qServiceType').selectedIndex = 0;
+  $('qSpecies').selectedIndex = 0;
+  $('qAnimals').value = 0;
+  $('qStart').value = ''; $('qEnd').value = '';
+  $('qAcc').value = s.accDays;
+  $('qBillDisc').value = 0; $('qVatOn').checked = false;
+  $('qTerms').value = s.terms;
+  $('qPreparer').value = s.preparer; $('qPreparerPos').value = s.preparerPos;
+  $('qApprover').value = s.approver; $('qApproverPos').value = s.approverPos;
+  $('editingBadge').style.display = 'none';
+  $('saveWarn').style.display = 'none';
+  onSpeciesChange(); fillRatePicker(); renderItems(); recalcHelper();
+  showTab('new');
+}
+function loadQuotation(id) {
+  const q = db.quotations.find(x => x.id === id); if (!q) return;
+  editingId = q.id;
+  $('qNo').value = q.no; $('qDate').value = q.date; $('qValidUntil').value = q.validUntil || '';
+  $('qValidUntil')._touched = true;
+  $('qStatus').value = q.status; $('qServiceNo').value = q.serviceNo || ''; $('qStudyNo').value = q.studyNo || '';
+  $('qTier').value = String(q.tier || 0);
+  $('qCustName').value = q.custName || ''; $('qCustOrg').value = q.custOrg || '';
+  $('qCustAddr').value = q.custAddr || ''; $('qCustContact').value = q.custContact || '';
+  $('qCustPhone').value = q.custPhone || ''; $('qCustEmail').value = q.custEmail || '';
+  $('qCustTaxId').value = q.custTaxId || '';
+  $('qProject').value = q.project || '';
+  // ประเภทบริการ/ชนิดสัตว์ของใบเก่าอาจถูกลบจากข้อมูลหลักไปแล้ว — เติมกลับเป็นตัวเลือกชั่วคราวเพื่อไม่ให้ข้อมูลเพี้ยน
+  ensureOption($('qServiceType'), q.serviceType, q.serviceType);
+  ensureOption($('qSpecies'), q.species, q.speciesLabel || q.species);
+  $('qAnimals').value = q.animals || 0;
+  $('qPerCage').value = q.perCage || 1;
+  $('qStart').value = q.start || ''; $('qEnd').value = q.end || ''; $('qAcc').value = q.accDays || 0;
+  $('qBillDisc').value = q.billDisc || 0; $('qVatOn').checked = !!q.vatOn;
+  $('qTerms').value = q.terms || ''; $('qPreparer').value = q.preparer || '';
+  $('qPreparerPos').value = q.preparerPos || ''; $('qApprover').value = q.approver || '';
+  $('qApproverPos').value = q.approverPos || ''; $('qInternal').value = q.internal || '';
+  curItems = JSON.parse(JSON.stringify(q.items || []));
+  $('densityHint').textContent = speciesInfo().note;
+  $('editingBadge').style.display = ''; $('editingBadge').textContent = 'กำลังแก้ไข: ' + q.no;
+  $('saveWarn').style.display = 'none';
+  fillRatePicker(); renderAutoPanels(); recalcHelper(); renderItems();
+  showTab('new'); window.scrollTo({ top:0, behavior:'smooth' });
+}
+function duplicateQuotation(id) {
+  const q = db.quotations.find(x => x.id === id); if (!q) return;
+  loadQuotation(id);
+  editingId = null;
+  $('qNo').value = '';
+  $('qDate').value = todayIso();
+  $('qValidUntil')._touched = false;
+  $('qValidUntil').value = addDays(todayIso(), db.settings.validDays);
+  $('qStatus').value = 'ร่าง';
+  $('editingBadge').style.display = ''; $('editingBadge').textContent = 'สำเนาจาก ' + q.no + ' (ยังไม่ออกเลขที่)';
+  toast('สร้างสำเนาแล้ว — กดบันทึกเพื่อออกเลขที่ใหม่');
+}
+function deleteQuotation(id) {
+  const q = db.quotations.find(x => x.id === id); if (!q) return;
+  if (!confirm('ลบใบเสนอราคาเลขที่ ' + q.no + ' ออกจากทะเบียน?\nการลบไม่คืนเลขที่ให้ใช้ซ้ำ')) return;
+  db.quotations = db.quotations.filter(x => x.id !== id);
+  if (editingId === id) { editingId = null; $('editingBadge').style.display = 'none'; }
+  save(); renderList(); toast('ลบแล้ว');
+}
+function isExpired(q) {
+  return q.validUntil && q.validUntil < todayIso() &&
+         q.status !== 'ผู้รับบริการตอบรับแล้ว' && q.status !== 'ไม่ตอบรับ / ยกเลิก';
+}
+function renderList() {
+  const kw = ($('searchBox').value || '').trim().toLowerCase();
+  const fs = $('filterStatus').value;
+  const rows = db.quotations.filter(q => {
+    if (fs && q.status !== fs) return false;
+    if (!kw) return true;
+    return [q.no, q.custName, q.custOrg, q.project, q.serviceNo, q.studyNo]
+      .some(v => String(v || '').toLowerCase().indexOf(kw) >= 0);
+  });
+  $('listBody').innerHTML = rows.length === 0
+    ? '<tr><td colspan="7" class="empty">ยังไม่มีใบเสนอราคาในทะเบียน</td></tr>'
+    : rows.map(q => `
+      <tr>
+        <td><b>${esc(q.no)}</b>${q.serviceNo ? '<br><span class="muted" style="font-size:12px">' + esc(q.serviceNo) + '</span>' : ''}</td>
+        <td class="ctr">${esc(thaiDate(q.date))}</td>
+        <td>${esc(q.custName)}${q.custOrg ? ' <span class="muted">· ' + esc(q.custOrg) + '</span>' : ''}
+            <br><span class="muted" style="font-size:12.5px">${esc(q.project)}</span></td>
+        <td style="font-size:12.5px">${esc(q.tierName || '')}</td>
+        <td class="num"><b>${money(q.grand)}</b></td>
+        <td class="ctr"><span class="badge ${STATUS_CLASS[q.status] || 'b-draft'}">${esc(q.status)}</span>
+            ${isExpired(q) ? '<br><span class="badge b-expire" style="margin-top:3px">เลยวันยืนราคา</span>' : ''}</td>
+        <td class="ctr">
+          <button class="btn secondary sm" onclick="loadQuotation('${q.id}')">แก้ไข</button>
+          <button class="btn ghost sm" onclick="printSaved('${q.id}')">พิมพ์</button>
+          <button class="btn ghost sm" onclick="duplicateQuotation('${q.id}')">สำเนา</button>
+          <button class="btn danger-outline sm" onclick="deleteQuotation('${q.id}')">ลบ</button>
+        </td>
+      </tr>`).join('');
+  renderStats();
+}
+function renderStats() {
+  const qs = db.quotations;
+  const sum = (f) => qs.filter(f).reduce((a, q) => a + num(q.grand), 0);
+  const y = periodYearCE(todayIso());
+  const thisYear = qs.filter(q => periodYearCE(q.date) === y);
+  const stats = [
+    { l:'ใบเสนอราคาทั้งหมด', v:qs.length + ' ฉบับ' },
+    { l:'ออกในปี ' + (y + 543), v:thisYear.length + ' ฉบับ' },
+    { l:'มูลค่ารวมที่เสนอ (บาท)', v:money(sum(() => true)) },
+    { l:'มูลค่าที่ตอบรับแล้ว (บาท)', v:money(sum(q => q.status === 'ผู้รับบริการตอบรับแล้ว')) },
+    { l:'รอการตอบรับ', v:qs.filter(q => q.status === 'ออกใบเสนอราคาแล้ว').length + ' ฉบับ' },
+    { l:'เลยวันยืนราคา', v:qs.filter(isExpired).length + ' ฉบับ' }
+  ];
+  $('statGrid').innerHTML = stats.map(s => `<div class="stat"><div class="v">${s.v}</div><div class="l">${esc(s.l)}</div></div>`).join('');
+}
+
+/* ================= พิมพ์ใบเสนอราคา ================= */
+function docHtml(q, copyLabel) {
+  const s = db.settings;
+  const rows = (q.items || []).map((it, i) => `
+    <tr>
+      <td class="ctr">${i+1}</td>
+      <td class="ctr">${esc(it.code)}</td>
+      <td>${esc(it.name)}</td>
+      <td class="ctr">${esc(it.unit)}</td>
+      <td class="num">${num(it.qty).toLocaleString('th-TH', { maximumFractionDigits:2 })}</td>
+      <td class="num">${money(it.price)}</td>
+      <td class="num">${num(it.disc) ? num(it.disc) + '%' : '-'}</td>
+      <td class="num">${money(itemAmount(it))}</td>
+    </tr>`).join('');
+  const filler = Math.max(0, 8 - (q.items || []).length);
+  const blanks = new Array(filler).fill('<tr><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+  const terms = String(q.terms || '').split('\n').filter(x => x.trim())
+    .map(x => '<li>' + esc(x.trim()) + '</li>').join('');
+  const scope = [
+    q.serviceType,
+    q.speciesLabel + ' จำนวน ' + q.animals + ' ตัว',
+    q.cages ? ('ประมาณ ' + q.cages + ' กรง') : '',
+    q.totalDays ? ('ระยะเวลาเลี้ยงรวม ' + q.totalDays + ' วัน (รวมปรับสภาพ ' + q.accDays + ' วัน)') : '',
+    (q.start && q.end) ? (thaiDate(q.start) + ' ถึง ' + thaiDate(q.end)) : ''
+  ].filter(Boolean).join(' · ');
+
+  return `<div class="qt-doc">
+    <div class="qt-watermark"><img src="logo-lasc.png" alt=""></div>
+    <div class="qt-head">
+      <div class="qt-logo"><img src="logo-lasc.png" alt="PSU:LASC"></div>
+      <div class="org">
+        <div class="th">${esc(s.orgTh)}</div>
+        <div class="en">${esc(s.orgEn)}</div>
+        <div class="addr">${esc(s.orgAddr)}${s.orgPhone ? ' · โทร. ' + esc(s.orgPhone) : ''}${s.orgEmail ? ' · ' + esc(s.orgEmail) : ''}
+          ${s.orgTaxId ? '<br>เลขประจำตัวผู้เสียภาษี ' + esc(s.orgTaxId) : ''}</div>
+      </div>
+      <div class="qt-copy">${esc(copyLabel)}</div>
+    </div>
+    <div class="qt-title"><div class="t1">ใบเสนอราคา</div><div class="t2">QUOTATION</div></div>
+    <div class="qt-meta">
+      <div><table>
+        <tr><td class="k">เรียน</td><td><b>${esc(q.custName)}</b></td></tr>
+        <tr><td class="k">หน่วยงาน</td><td>${esc(q.custOrg || '-')}</td></tr>
+        <tr><td class="k">ที่อยู่</td><td>${esc(q.custAddr || '-')}</td></tr>
+        <tr><td class="k">ผู้ประสานงาน</td><td>${esc(q.custContact || '-')}${q.custPhone ? ' · โทร. ' + esc(q.custPhone) : ''}</td></tr>
+        <tr><td class="k">อีเมล</td><td>${esc(q.custEmail || '-')}</td></tr>
+        <tr><td class="k">เลขผู้เสียภาษี</td><td>${esc(q.custTaxId || '-')}</td></tr>
+      </table></div>
+      <div><table>
+        <tr><td class="k">เลขที่</td><td><b>${esc(q.no || '(ยังไม่ออกเลขที่)')}</b></td></tr>
+        <tr><td class="k">วันที่</td><td>${esc(thaiDate(q.date))}</td></tr>
+        <tr><td class="k">ยืนราคาถึง</td><td>${esc(thaiDate(q.validUntil))}</td></tr>
+        <tr><td class="k">ประเภทผู้รับบริการ</td><td>${esc(q.tierName || '-')}</td></tr>
+        <tr><td class="k">เลขที่รับบริการ</td><td>${esc(q.serviceNo || '-')}</td></tr>
+        <tr><td class="k">Study No.</td><td>${esc(q.studyNo || '-')}</td></tr>
+      </table></div>
+    </div>
+    <div style="border:1px solid #666;border-top:none;padding:5px 9px;font-size:12.3px">
+      <b>โครงการ / ขอบเขตงาน:</b> ${esc(q.project)}<br>
+      <b>รายละเอียด:</b> ${esc(scope)}
+    </div>
+    <table class="qt-items">
+      <thead><tr>
+        <th style="width:26px">ที่</th><th style="width:58px">รหัส</th><th>รายการ</th>
+        <th style="width:58px">หน่วย</th><th style="width:52px">จำนวน</th>
+        <th style="width:66px">ราคา/หน่วย</th><th style="width:44px">ส่วนลด</th><th style="width:78px">จำนวนเงิน</th>
+      </tr></thead>
+      <tbody>${rows}${blanks}</tbody>
+    </table>
+    <div class="qt-sum">
+      <div class="words">
+        <b>จำนวนเงินรวมทั้งสิ้น (ตัวอักษร)</b><br>( ${esc(bahtText(q.grand))} )
+        ${q.rateRef ? '<br><span style="font-size:11px">อัตราตาม ' + esc(q.rateRef) + (q.rateEffective ? ' มีผล ' + esc(thaiDate(q.rateEffective)) : '') + '</span>' : ''}
+      </div>
+      <div class="amt"><table>
+        <tr><td class="k">รวมเป็นเงิน</td><td class="v">${money(q.sub)}</td></tr>
+        <tr><td class="k">หักส่วนลด</td><td class="v">${money(num(q.itemDisc) + num(q.billDisc))}</td></tr>
+        <tr><td class="k">ราคาหลังหักส่วนลด</td><td class="v">${money(q.after)}</td></tr>
+        <tr><td class="k">ภาษีมูลค่าเพิ่ม ${num(q.vatRate)}%</td><td class="v">${money(q.vat)}</td></tr>
+        <tr class="grand"><td class="k">ยอดรวมทั้งสิ้น</td><td class="v">${money(q.grand)}</td></tr>
+      </table></div>
+    </div>
+    <div class="qt-terms"><b>เงื่อนไขการให้บริการ</b><ol>${terms}</ol></div>
+    <div class="qt-sign">
+      <div><div class="line"></div>( ${esc(q.preparer || '.'.repeat(24))} )<br>${esc(q.preparerPos || 'ผู้จัดทำ')}<br>วันที่ ......../......../........</div>
+      <div><div class="line"></div>( ${esc(q.approver || '.'.repeat(24))} )<br>${esc(q.approverPos || 'ผู้มีอำนาจลงนาม')}<br>วันที่ ......../......../........</div>
+      <div><div class="line"></div>( ${'.'.repeat(24)} )<br>ผู้ขอรับบริการ (ลงนามตอบรับ)<br>วันที่ ......../......../........</div>
+    </div>
+    <div class="qt-foot">
+      <span>ออกโดยระบบออกใบเสนอราคาอัตโนมัติ ศูนย์บริการสัตว์ทดลอง ม.อ.</span>
+      <span>พิมพ์เมื่อ ${esc(thaiDate(todayIso()))}</span>
+    </div>
+  </div>`;
+}
+function doPrint(q) {
+  const copies = db.settings.printCopy === 'yes'
+    ? [docHtml(q, 'ต้นฉบับ / ORIGINAL'), docHtml(q, 'สำเนา / COPY')]
+    : [docHtml(q, 'ต้นฉบับ / ORIGINAL')];
+  $('printArea').innerHTML = copies.join('');
+  window.print();
+}
+function printQuotation() {
+  const errs = validateForm();
+  if (errs.length && !confirm('ข้อมูลยังไม่ครบ:\n· ' + errs.join('\n· ') + '\n\nต้องการพิมพ์ร่างต่อไปหรือไม่?')) return;
+  doPrint(collectForm());
+}
+function printSaved(id) {
+  const q = db.quotations.find(x => x.id === id);
+  if (q) doPrint(q);
+}
+
+/* ================= ส่งออก / นำเข้า ================= */
+function copyRegistryRow() {
+  const q = collectForm();
+  const row = [
+    q.custName, [q.custOrg, q.custAddr].filter(Boolean).join(' '), q.custContact, q.custPhone, q.custEmail,
+    q.project, q.serviceType, q.speciesLabel, q.animals,
+    q.grand.toFixed(2), q.no || '(ยังไม่ออกเลขที่)', q.start, q.end
+  ].map(v => String(v == null ? '' : v).replace(/\t/g, ' ').replace(/\r?\n/g, ' ')).join('\t');
+  const done = () => toast('คัดลอกแล้ว — วางในชีท SERVICE ได้เลย (13 คอลัมน์)');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(row).then(done, () => fallbackCopy(row, done));
+  } else fallbackCopy(row, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { prompt('คัดลอกข้อความด้านล่างด้วยตนเอง:', text); }
+  document.body.removeChild(ta);
+}
+function download(name, content, type) {
+  const blob = new Blob([content], { type: type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+}
+function exportCsv() {
+  const head = ['เลขที่ใบเสนอราคา','วันที่','ยืนราคาถึง','สถานะ','เลขที่รับบริการ','Study No.','ประเภทผู้รับบริการ',
+    'ผู้ขอรับบริการ','หน่วยงาน','ผู้ประสานงาน','โทรศัพท์','อีเมล','โครงการ','ประเภทบริการ','ชนิดสัตว์',
+    'จำนวนสัตว์ (ตัว)','จำนวนกรง','จำนวนวันรวม','รวมเป็นเงิน','ส่วนลดรวม','ภาษีมูลค่าเพิ่ม','ยอดรวมทั้งสิ้น'];
+  const lines = [head.join(',')].concat(db.quotations.map(q => [
+    q.no, q.date, q.validUntil, q.status, q.serviceNo, q.studyNo, q.tierName,
+    q.custName, q.custOrg, q.custContact, q.custPhone, q.custEmail, q.project, q.serviceType, q.speciesLabel,
+    q.animals, q.cages, q.totalDays, num(q.sub).toFixed(2), (num(q.itemDisc) + num(q.billDisc)).toFixed(2),
+    num(q.vat).toFixed(2), num(q.grand).toFixed(2)
+  ].map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')));
+  download('LASC-quotations-' + todayIso() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('ส่งออก CSV แล้ว (เปิดด้วย Excel ได้ทันที)');
+}
+function exportJson() {
+  download('LASC-quotation-backup-' + todayIso() + '.json', JSON.stringify(db, null, 2), 'application/json');
+  toast('สำรองข้อมูลแล้ว');
+}
+function importJson(ev) {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const obj = JSON.parse(r.result);
+      if (!obj || !Array.isArray(obj.quotations)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+      if (!confirm('กู้คืนข้อมูลจากไฟล์นี้? ข้อมูลปัจจุบันในเครื่องจะถูกแทนที่ทั้งหมด\n' +
+                   'ใบเสนอราคาในไฟล์: ' + obj.quotations.length + ' ฉบับ')) return;
+      db = obj; load(); save();
+      fillSettingsForm(); fillTierSelect(); fillStaticSelects();
+      renderRates(); renderMaster(); fillRatePicker();
+      renderAutoPanels(); renderList(); previewNo();
+      toast('กู้คืนข้อมูลเรียบร้อยแล้ว');
+    } catch (e) { alert('นำเข้าไม่สำเร็จ: ' + e.message); }
+    ev.target.value = '';
+  };
+  r.readAsText(f);
+}
+
+/* ================= แท็บ / เริ่มระบบ ================= */
+function showTab(name) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('section.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
+  if (name === 'list') renderList();
+  if (name === 'rates') renderRates();
+  if (name === 'master') renderMaster();
+  if (name === 'settings') { fillSettingsForm(); previewNo(); }
+}
+function init() {
+  load();
+  fillStaticSelects();
+  fillTierSelect();
+  fillSettingsForm();
+  renderRates();
+  renderMaster();
+  fillRatePicker();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  $('qValidUntil').addEventListener('input', function () { this._touched = true; });
+  newQuotation();
+  renderList();
+  previewNo();
+  initPWA();
+}
+document.addEventListener('DOMContentLoaded', init);
+
+/* ================= PWA: ติดตั้งลงเครื่อง / อัปเดตเวอร์ชัน / ใช้งานออฟไลน์ ================= */
+const APP_VERSION = '1.0.0 (27 ส.ค. 2569)';
+let deferredInstall = null;
+let swRegistration = null;
+let reloadingForUpdate = false;
+
+function showUpdateBar() { $('updateBar').classList.remove('hidden'); }
+
+function applyUpdate() {
+  const waiting = swRegistration && swRegistration.waiting;
+  if (waiting) waiting.postMessage('SKIP_WAITING');   // controllerchange จะสั่ง reload ให้เอง
+  else location.reload();
+}
+
+async function checkForUpdate(manual) {
+  if (!swRegistration) { if (manual) location.reload(); return; }
+  try {
+    await swRegistration.update();
+    if (swRegistration.waiting) showUpdateBar();
+    else if (manual) toast('คุณกำลังใช้เวอร์ชันล่าสุดอยู่แล้ว (' + APP_VERSION + ')');
+  } catch (e) {
+    if (manual) toast('ตรวจสอบเวอร์ชันไม่สำเร็จ — กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่');
+  }
+}
+
+function initPWA() {
+  $('verLabel').textContent = 'เวอร์ชัน ' + APP_VERSION;
+
+  // service worker ทำงานเฉพาะเมื่อเปิดผ่าน http/https — เปิดจากไฟล์ในเครื่องจะข้ามส่วนนี้ไป
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      swRegistration = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
+        });
+      });
+      // ตรวจหาเวอร์ชันใหม่ทุกครั้งที่กลับมาที่แอป และทุก 30 นาที
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(false); });
+      setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
+    }).catch(() => {});
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      location.reload();
+    });
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  const b = document.getElementById('installBtn');
+  if (b) b.classList.remove('hidden');
+});
+window.addEventListener('appinstalled', () => {
+  const b = document.getElementById('installBtn');
+  if (b) b.classList.add('hidden');
+  toast('ติดตั้งแอปลงเครื่องเรียบร้อย 🎉');
+});
+async function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  document.getElementById('installBtn').classList.add('hidden');
+}
+</script>
+</body>
+</html>
