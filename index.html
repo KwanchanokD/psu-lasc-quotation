@@ -306,7 +306,7 @@
     <div class="logo-wrap"><img src="logo-lasc.png" alt="PSU:LASC"></div>
     <h3 style="color:var(--primary-dark);text-align:center;margin-bottom:4px">เข้าสู่ระบบ</h3>
     <p style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:16px">
-      ใช้อีเมลและรหัสผ่านเดียวกับระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ<br>เพื่อให้ข้อมูลและเลขที่ใบเสนอราคาซิงก์ทุกเครื่อง
+      ใช้อีเมลและรหัสผ่านของระบบใบเสนอราคาที่ผู้ดูแลระบบสร้างให้<br>เพื่อให้ข้อมูลและเลขที่ใบเสนอราคาซิงก์ทุกเครื่อง
     </p>
     <form onsubmit="doLogin(event)">
       <label class="field">อีเมล
@@ -803,7 +803,7 @@
       </ol>
       <div class="alert info" style="margin-top:14px">
         <b>การเก็บข้อมูล:</b> ข้อมูลถูกบันทึกในเครื่องของผู้ใช้ (localStorage) เสมอ
-        และเมื่อ <b>เข้าสู่ระบบ</b> จะซิงก์ขึ้นคลาวด์ของศูนย์ฯ (Firebase โปรเจกต์เดียวกับระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ)
+        และเมื่อ <b>เข้าสู่ระบบ</b> จะซิงก์ขึ้นคลาวด์ของศูนย์ฯ (Firebase โปรเจกต์ psu-lasc-quotation ของแอปนี้โดยเฉพาะ)
         เพื่อให้ทุกเครื่องเห็นทะเบียนชุดเดียวกันและเลขที่ใบเสนอราคาไม่ซ้ำกัน — ถ้าไม่เข้าสู่ระบบ ข้อมูลจะอยู่เฉพาะในเครื่องนั้น
         <br>แนะนำให้กด <b>สำรองข้อมูล</b> ในแท็บทะเบียนเป็นประจำ และเก็บไฟล์สำรองไว้บน OneDrive ของหน่วยงานเป็นชั้นที่สอง
       </div>
@@ -2010,20 +2010,21 @@ document.addEventListener('DOMContentLoaded', init);
 
 /* =====================================================================
    Cloud sync (Firebase Realtime Database)
-   ใช้โปรเจกต์ Firebase เดียวกับ “ระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ”
-   จึงใช้อีเมล/รหัสผ่านชุดเดียวกันได้ และเก็บข้อมูลแยกไว้ใต้ data/quotation
+   โปรเจกต์ Firebase ของแอปใบเสนอราคาโดยเฉพาะ (psu-lasc-quotation)
+   แยกขาดจากโปรเจกต์ของระบบตรวจติดตามการดำเนินการต่อสัตว์ฯ — บัญชีผู้ใช้และสิทธิ์จัดการแยกกัน
+   สิทธิ์: ผู้ใช้ต้องมี UID อยู่ใต้ allowed/ ในฐานข้อมูล จึงอ่าน/เขียน data/ ได้
    ===================================================================== */
 window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAdC4jcKj8GBEWR1lOFDZQA_Y90M4FXNt8",
-  authDomain: "psu-lasc-animal.firebaseapp.com",
-  databaseURL: "https://psu-lasc-animal-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "psu-lasc-animal",
-  storageBucket: "psu-lasc-animal.firebasestorage.app",
-  messagingSenderId: "726169505667",
-  appId: "1:726169505667:web:a5f7401be7ed1e809f30b6"
+  apiKey: "AIzaSyCpt2FE75GCl6hZnuv8Ov1Oht8D7ZXM-go",
+  authDomain: "psu-lasc-quotation.firebaseapp.com",
+  databaseURL: "https://psu-lasc-quotation-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "psu-lasc-quotation",
+  storageBucket: "psu-lasc-quotation.firebasestorage.app",
+  messagingSenderId: "1031868803330",
+  appId: "1:1031868803330:web:ed49e2437b4b21788aba1b"
 };
 
-const CLOUD_ROOT = 'data/quotation';         // แยกจาก data/projects ของแอปตรวจติดตามสัตว์
+const CLOUD_ROOT = 'data/quotation';
 const APP_URL = 'https://kwanchanokd.github.io/psu-lasc-quotation/';
 
 let fb = null;               // ฟังก์ชันจาก Firebase SDK
@@ -2245,7 +2246,7 @@ function onCloudDenied() {
 }
 
 /* ================= PWA: ติดตั้งลงเครื่อง / อัปเดตเวอร์ชัน / ใช้งานออฟไลน์ ================= */
-const APP_VERSION = '1.2.1 (27 ส.ค. 2569)';
+const APP_VERSION = '1.3.0 (17 ก.ย. 2569)';
 let deferredInstall = null;
 let swRegistration = null;
 let reloadingForUpdate = false;
