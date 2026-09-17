@@ -308,6 +308,14 @@
     <p style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:16px">
       ใช้อีเมลและรหัสผ่านของระบบใบเสนอราคาที่ผู้ดูแลระบบสร้างให้<br>เพื่อให้ข้อมูลและเลขที่ใบเสนอราคาซิงก์ทุกเครื่อง
     </p>
+    <button type="button" id="lg_google" onclick="doGoogleLogin()"
+            style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px;border:1px solid #dadce0;border-radius:8px;background:#fff;color:#3c4043;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      เข้าสู่ระบบด้วย Google
+    </button>
+    <div style="display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:12.5px">
+      <span style="flex:1;height:1px;background:var(--border)"></span>หรือใช้อีเมลและรหัสผ่าน<span style="flex:1;height:1px;background:var(--border)"></span>
+    </div>
     <form onsubmit="doLogin(event)">
       <label class="field">อีเมล
         <input type="email" id="lg_email" required autocomplete="username" placeholder="you@psu.ac.th">
@@ -2084,6 +2092,43 @@ async function doLogin(ev) {
     $('lg_pass').value = '';
   }
 }
+/* ---------- เข้าสู่ระบบด้วย Google ---------- */
+const GOOGLE_ERRORS = {
+  'auth/operation-not-allowed': 'ยังไม่ได้เปิดการเข้าสู่ระบบด้วย Google ใน Firebase — ผู้ดูแลระบบต้องเปิด Google ที่ Authentication → Sign-in method',
+  'auth/unauthorized-domain': 'โดเมนนี้ยังไม่ได้รับอนุญาต — ผู้ดูแลระบบต้องเพิ่ม ' + location.hostname + ' ที่ Authentication → Settings → Authorized domains',
+  'auth/account-exists-with-different-credential': 'อีเมลนี้มีบัญชีแบบรหัสผ่านอยู่แล้ว — กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านด้านล่าง',
+  'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาตรวจสอบสัญญาณ',
+  'auth/user-disabled': 'บัญชีนี้ถูกระงับการใช้งาน'
+};
+window.GOOGLE_ERRORS = GOOGLE_ERRORS;   // ให้ module script ที่โหลด SDK ใช้แสดงข้อผิดพลาดหลัง redirect ได้
+function isStandaloneIOS() {
+  // แอปที่ติดตั้งบน iPhone/iPad เปิดหน้าต่าง popup ไม่ได้ ต้องใช้แบบ redirect แทน
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return ios && (window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+}
+function showLoginError(msg) {
+  const errBox = $('lg_error');
+  errBox.textContent = msg;
+  errBox.classList.remove('hidden');
+}
+async function doGoogleLogin() {
+  if (!fb) { showLoginError('ระบบคลาวด์ยังโหลดไม่เสร็จ กรุณารอสักครู่แล้วลองใหม่'); return; }
+  $('lg_error').classList.add('hidden');
+  const provider = new fb.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });   // ให้เลือกบัญชีทุกครั้ง เผื่อมีหลายบัญชี
+  try {
+    if (isStandaloneIOS()) { await fb.signInWithRedirect(fb.auth, provider); return; }
+    await fb.signInWithPopup(fb.auth, provider);
+    $('loginModal').classList.add('hidden');
+  } catch (e) {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+    if (e.code === 'auth/popup-blocked') {
+      try { await fb.signInWithRedirect(fb.auth, provider); return; } catch (e2) { e = e2; }
+    }
+    showLoginError(GOOGLE_ERRORS[e.code] || ('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + (e.code || '') + ' ' + (e.message || '')));
+  }
+}
+
 async function doLogout() {
   if (!fb || !cloudUser) return;
   if (!confirm('ออกจากระบบ?\n\nข้อมูลที่ซิงก์แล้วยังอยู่ในเครื่องนี้ แต่จะหยุดซิงก์กับเครื่องอื่นจนกว่าจะเข้าสู่ระบบใหม่')) return;
@@ -2234,19 +2279,33 @@ window.onFirebaseReady = function (api) {
         if (s.exists()) applyCloudMaster(s.val());
       }, () => {});
     } catch (e) {
+      // ผู้ใช้ใหม่ (เช่นเพิ่งล็อกอินด้วย Google) ที่ยังไม่อยู่ใน allowed จะติดตรงนี้ก่อนถึง onValue
+      if (/permission.denied/i.test(String((e && (e.code || e.message)) || ''))) { onCloudDenied(); return; }
       setCloudChip('err', '⚠ เชื่อมต่อคลาวด์ไม่สำเร็จ');
     }
   });
 };
+/* เข้าสู่ระบบได้แต่ไม่มีสิทธิ์ — แสดง UID ให้คัดลอกส่งผู้ดูแลระบบได้ทันที (สำคัญกับผู้ใช้ Google ที่ได้ UID ใหม่) */
 function onCloudDenied() {
   setCloudChip('err', '⚠ บัญชีนี้ยังไม่ได้รับสิทธิ์เข้าถึงข้อมูล');
-  alert('บัญชีนี้เข้าสู่ระบบได้ แต่ยังไม่ได้รับสิทธิ์เข้าถึงข้อมูลใบเสนอราคา\n\n' +
-        'กรุณาแจ้งผู้ดูแลระบบให้เพิ่ม User UID ของคุณไว้ใต้ allowed ในฐานข้อมูล ' +
-        'และตรวจว่ากฎความปลอดภัยครอบคลุมเส้นทาง data/quotation แล้ว');
+  const uid = cloudUser ? cloudUser.uid : '';
+  const email = cloudUser ? (cloudUser.email || '') : '';
+  $('cloudBarMsg').innerHTML =
+    '⚠ <b>' + esc(email) + '</b> เข้าสู่ระบบได้ แต่ยังไม่ได้รับสิทธิ์ — ส่ง UID นี้ให้ผู้ดูแลระบบเพิ่มไว้ใต้ <code>allowed</code>: ' +
+    '<code style="background:#fff;padding:2px 6px;border-radius:4px;user-select:all">' + esc(uid) + '</code> ' +
+    '<button class="btn sm secondary" onclick="copyUid()">📋 คัดลอก UID</button>';
+  $('cloudBar').classList.remove('hidden');
+}
+function copyUid() {
+  const uid = cloudUser ? cloudUser.uid : '';
+  if (!uid) return;
+  const done = () => toast('คัดลอก UID แล้ว');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(uid).then(done, () => fallbackCopy(uid, done));
+  else fallbackCopy(uid, done);
 }
 
 /* ================= PWA: ติดตั้งลงเครื่อง / อัปเดตเวอร์ชัน / ใช้งานออฟไลน์ ================= */
-const APP_VERSION = '1.3.0 (17 ก.ย. 2569)';
+const APP_VERSION = '1.4.0 (17 ก.ย. 2569)';
 let deferredInstall = null;
 let swRegistration = null;
 let reloadingForUpdate = false;
@@ -2364,8 +2423,19 @@ async function installApp() {
       onAuthStateChanged: authMod.onAuthStateChanged,
       ref: dbMod.ref, set: dbMod.set, get: dbMod.get,
       onValue: dbMod.onValue, remove: dbMod.remove,
-      runTransaction: dbMod.runTransaction
+      runTransaction: dbMod.runTransaction,
+      GoogleAuthProvider: authMod.GoogleAuthProvider,
+      signInWithPopup: authMod.signInWithPopup,
+      signInWithRedirect: authMod.signInWithRedirect
     });
+    // กลับมาจากการเข้าสู่ระบบด้วย Google แบบ redirect (iPhone/iPad) — แสดงข้อผิดพลาดถ้ามี
+    try { await authMod.getRedirectResult(auth); }
+    catch (e) {
+      if (window.showLoginError && window.GOOGLE_ERRORS) {
+        document.getElementById('loginModal').classList.remove('hidden');
+        window.showLoginError(window.GOOGLE_ERRORS[e.code] || ('เข้าสู่ระบบด้วย Google ไม่สำเร็จ: ' + (e.code || '')));
+      }
+    }
   } catch (e) {
     const chip = document.getElementById('cloudChip');
     if (chip) { chip.className = 'sync-chip err'; chip.textContent = '⚠ โหลดระบบคลาวด์ไม่สำเร็จ (ใช้งานแบบออฟไลน์ได้ตามปกติ)'; }
