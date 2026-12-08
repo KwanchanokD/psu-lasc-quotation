@@ -220,12 +220,12 @@
   /* ---------- Print (ใบเสนอราคา A4) ---------- */
   #printArea { display: none; }
   @media print {
-    @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
+    @page { size: A4 portrait; margin: 10mm 12mm; }
     body { background: #fff; font-size: 13px; }
-    header.app-header, nav.tabs, .container, .toast { display: none !important; }
+    header.app-header, nav.tabs, .container, .toast, #updateBar, #cloudBar, #loginModal { display: none !important; }
     #printArea { display: block !important; }
-    .qt-doc { page-break-after: always; }
-    .qt-doc:last-child { page-break-after: auto; }
+    .qt-doc { page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; }
+    .qt-doc:last-child { page-break-after: auto; break-after: auto; }
   }
   .qt-doc { color: #000; font-size: 13.2px; line-height: 1.5; position: relative; }
   /* ตราสัญลักษณ์บนหัวจดหมาย — ครอบตัดพื้นที่ว่างด้านล่างของไฟล์ภาพออก */
@@ -268,13 +268,15 @@
   .qt-sum .amt td.k { background: #f4f6f9; }
   .qt-sum .amt td.v { text-align: right; }
   .qt-sum .amt tr.grand td { font-weight: 700; font-size: 13.5px; background: #e8f1fa; }
-  .qt-terms { margin-top: 9px; border: 1px solid #666; padding: 7px 10px; font-size: 11.8px; }
-  .qt-terms ol { padding-left: 18px; margin: 3px 0 0; }
-  .qt-terms li { margin-bottom: 2px; }
-  .qt-sign { display: flex; gap: 16px; margin-top: 16px; text-align: center; font-size: 12.3px; }
+  .qt-terms { margin-top: 7px; border: 1px solid #666; padding: 6px 10px; font-size: 11.5px; }
+  .qt-terms ol { padding-left: 18px; margin: 2px 0 0; }
+  .qt-terms li { margin-bottom: 1px; }
+  .qt-sign { display: flex; gap: 16px; margin-top: 12px; text-align: center; font-size: 12.3px; }
   .qt-sign > div { flex: 1; }
-  .qt-sign .line { border-bottom: 1px dotted #000; height: 42px; margin-bottom: 4px; }
-  .qt-foot { margin-top: 10px; font-size: 10.5px; color: #444; display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: 4px; }
+  .qt-sign .line { border-bottom: 1px dotted #000; height: 32px; margin-bottom: 4px; }
+  .qt-foot { margin-top: 8px; font-size: 10.5px; color: #444; display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: 4px; }
+  /* แถวว่างเติมตารางให้ดูเต็มใบ — เตี้ยกว่าแถวจริงเพื่อประหยัดพื้นที่ */
+  table.qt-items tr.blank td { height: 15px; }
   .qt-copy { text-align: right; font-size: 11.5px; font-weight: 600; color: #124a82; }
 </style>
 </head>
@@ -2095,8 +2097,8 @@ function docHtml(q, copyLabel) {
       <td class="num">${num(it.disc) ? num(it.disc) + '%' : '-'}</td>
       <td class="num">${money(itemAmount(it))}</td>
     </tr>`).join('');
-  const filler = Math.max(0, 8 - (q.items || []).length);
-  const blanks = new Array(filler).fill('<tr><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+  const filler = Math.max(0, 5 - (q.items || []).length);
+  const blanks = new Array(filler).fill('<tr class="blank"><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
   const terms = String(q.terms || '').split('\n').filter(x => x.trim())
     .map(x => '<li>' + esc(x.trim()) + '</li>').join('');
   const scope = [
@@ -2174,12 +2176,55 @@ function docHtml(q, copyLabel) {
     </div>
   </div>`;
 }
+/* ---------- บังคับให้เอกสาร 1 ฉบับ = 1 หน้า A4 ----------
+   วัดความสูงจริงของเอกสารก่อนพิมพ์ ถ้าเกินพื้นที่ 1 หน้า จะย่อทั้งใบลงพอดีหน้า
+   (ย่อได้ต่ำสุด 62% ถ้าเนื้อหายาวเกินกว่านั้นจริง ๆ จะยอมให้ขึ้นหน้าที่สอง) */
+const PRINT_PAGE_PX = 1035;   // ความสูงพื้นที่พิมพ์ A4 เมื่อ margin บน/ล่าง 10mm คิดที่ 96dpi
+function fitPrintDocs() {
+  const area = $('printArea');
+  const keep = area.getAttribute('style') || '';
+  // แสดงนอกจอชั่วคราวด้วยความกว้างเท่าพื้นที่พิมพ์จริง เพื่อวัดความสูงให้ตรง
+  area.setAttribute('style', 'display:block;position:absolute;left:-10000px;top:0;width:186mm');
+  area.querySelectorAll('.qt-doc').forEach(d => {
+    d.style.transform = ''; d.style.width = ''; d.style.height = '';
+    // ย่อแล้วเอกสารกว้างขึ้น ข้อความจึงตัดบรรทัดน้อยลงและเตี้ยลงอีก — วนหาอัตราย่อที่ใหญ่ที่สุดที่ยังพอดีหน้า
+    let s = 1;
+    for (let i = 0; i < 4; i++) {
+      d.style.width = (100 / s) + '%';
+      const used = d.scrollHeight * s;
+      if (used <= PRINT_PAGE_PX) break;
+      s = Math.max(0.62, s * (PRINT_PAGE_PX / used));
+    }
+    if (s < 1) {
+      // ขยายกลับขึ้นให้ใหญ่ที่สุดเท่าที่ยังอยู่ในหน้าเดียว (ไม่ให้เหลือที่ว่างท้ายหน้ามากเกินไป)
+      let lo = s, hi = 1;
+      for (let i = 0; i < 6; i++) {
+        const mid = (lo + hi) / 2;
+        d.style.width = (100 / mid) + '%';
+        if (d.scrollHeight * mid <= PRINT_PAGE_PX) lo = mid; else hi = mid;
+      }
+      s = lo;
+      d.style.transformOrigin = 'top left';
+      d.style.transform = 'scale(' + s + ')';
+      d.style.width = (100 / s) + '%';
+      d.style.height = Math.ceil(d.scrollHeight * s) + 'px';
+    } else {
+      d.style.width = '';
+    }
+  });
+  area.setAttribute('style', keep);
+}
+async function printDocs(htmlList) {
+  $('printArea').innerHTML = htmlList.join('');
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  fitPrintDocs();
+  window.print();
+}
 function doPrint(q) {
   const copies = db.settings.printCopy === 'yes'
     ? [docHtml(q, 'ต้นฉบับ / ORIGINAL'), docHtml(q, 'สำเนา / COPY')]
     : [docHtml(q, 'ต้นฉบับ / ORIGINAL')];
-  $('printArea').innerHTML = copies.join('');
-  window.print();
+  printDocs(copies);
 }
 function printQuotation() {
   const errs = validateForm();
@@ -2659,8 +2704,8 @@ function invoiceHtml(v, copyLabel) {
       <td class="num">${num(it.disc) ? num(it.disc) + '%' : '-'}</td>
       <td class="num">${money(itemAmount(it))}</td>
     </tr>`).join('');
-  const filler = Math.max(0, 8 - (v.items || []).length);
-  const blanks = new Array(filler).fill('<tr><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+  const filler = Math.max(0, 5 - (v.items || []).length);
+  const blanks = new Array(filler).fill('<tr class="blank"><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
   const terms = String(v.terms || '').split('\n').filter(x => x.trim())
     .map(x => '<li>' + esc(x.trim()) + '</li>').join('');
   const bank = String(v.bankInfo || s.bankInfo || '').split('\n').filter(x => x.trim())
@@ -2740,8 +2785,7 @@ function doPrintInvoice(v) {
   const copies = db.settings.printCopy === 'yes'
     ? [invoiceHtml(v, 'ต้นฉบับ / ORIGINAL'), invoiceHtml(v, 'สำเนา / COPY')]
     : [invoiceHtml(v, 'ต้นฉบับ / ORIGINAL')];
-  $('printArea').innerHTML = copies.join('');
-  window.print();
+  printDocs(copies);
 }
 function printInvoice() {
   const errs = validateInvoice();
@@ -3140,7 +3184,7 @@ function copyUid() {
 }
 
 /* ================= PWA: ติดตั้งลงเครื่อง / อัปเดตเวอร์ชัน / ใช้งานออฟไลน์ ================= */
-const APP_VERSION = '1.5.0 (4 ธ.ค. 2569)';
+const APP_VERSION = '1.5.1 (8 ธ.ค. 2569)';
 let deferredInstall = null;
 let swRegistration = null;
 let reloadingForUpdate = false;
