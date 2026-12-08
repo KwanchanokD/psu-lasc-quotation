@@ -344,6 +344,7 @@
 <nav class="tabs">
   <button data-tab="new" class="active">📝 ออกใบเสนอราคา</button>
   <button data-tab="list">📚 ทะเบียนใบเสนอราคา</button>
+  <button data-tab="invoice">🧾 ใบแจ้งหนี้ / ใบวางบิล</button>
   <button data-tab="rates">💰 อัตราค่าบริการ</button>
   <button data-tab="master">🗂️ ข้อมูลหลัก</button>
   <button data-tab="settings">⚙️ ตั้งค่าระบบ</button>
@@ -585,6 +586,218 @@
   </div>
 </section>
 
+<!-- ============================ ใบแจ้งหนี้ / ใบวางบิล ============================ -->
+<section class="page" id="page-invoice">
+  <div class="stat-grid" id="invStatGrid" style="margin-bottom:18px"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>1) ข้อมูลใบแจ้งหนี้ / ใบวางบิล</h2>
+      <div class="btn-row">
+        <span id="invEditingBadge" class="badge b-draft" style="display:none"></span>
+        <select id="invFromQuotation" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;max-width:330px"></select>
+        <button class="btn secondary sm" onclick="buildFromQuotation()">⬅ ดึงข้อมูลจากใบเสนอราคา</button>
+        <button class="btn ghost sm" onclick="newInvoice()">↺ เริ่มฉบับใหม่</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="grid grid-4">
+        <label class="field">ประเภทเอกสาร <span class="req">*</span>
+          <small>กำหนดหัวเรื่องที่พิมพ์บนเอกสาร</small>
+          <select id="invDocType">
+            <option>ใบแจ้งหนี้</option>
+            <option>ใบวางบิล</option>
+            <option>ใบแจ้งหนี้ / ใบวางบิล</option>
+          </select>
+        </label>
+        <label class="field">เลขที่เอกสาร
+          <small>ระบบออกให้อัตโนมัติเมื่อบันทึก</small>
+          <input id="invNo" readonly placeholder="(ออกอัตโนมัติ)">
+        </label>
+        <label class="field">วันที่เอกสาร <span class="req">*</span>
+          <input type="date" id="invDate" onchange="syncDueDate()">
+        </label>
+        <label class="field">ครบกำหนดชำระ
+          <small>คำนวณจากเครดิตในหน้าตั้งค่า</small>
+          <input type="date" id="invDue">
+        </label>
+        <label class="field">สถานะ
+          <select id="invStatus" onchange="onInvStatusChange()">
+            <option>ร่าง</option>
+            <option>วางบิลแล้ว / รอชำระ</option>
+            <option>ชำระบางส่วน</option>
+            <option>ชำระครบแล้ว</option>
+            <option>ยกเลิก</option>
+          </select>
+        </label>
+        <label class="field">อ้างอิงใบเสนอราคา
+          <input id="invQuotationNo" placeholder="เช่น PSU-LASC/QT2569-001">
+        </label>
+        <label class="field">เลขที่ใบสั่งซื้อ (PO) ของลูกค้า
+          <input id="invPoNo" placeholder="ถ้ามี">
+        </label>
+        <label class="field">เลขที่รับบริการ / Study No.
+          <input id="invServiceNo" placeholder="อ้างอิงชีท SERVICE">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>2) ผู้รับวางบิล (ลูกค้า)</h2>
+      <span class="hint">ดึงมาจากใบเสนอราคาได้ และแก้ไขให้ตรงกับชื่อที่ใช้ออกเอกสารทางการเงินได้</span></div>
+    <div class="card-body">
+      <div class="grid grid-3">
+        <label class="field">ประเภทผู้รับบริการ
+          <select id="invTier"></select>
+        </label>
+        <label class="field">ชื่อผู้รับวางบิล / Sponsor <span class="req">*</span>
+          <input id="invCustName" placeholder="ชื่อ-สกุล หรือชื่อบริษัท/หน่วยงาน">
+        </label>
+        <label class="field">หน่วยงาน / สังกัด<input id="invCustOrg"></label>
+      </div>
+      <div class="grid grid-2" style="margin-top:13px">
+        <label class="field">ที่อยู่สำหรับออกเอกสาร
+          <textarea id="invCustAddr"></textarea>
+        </label>
+        <div class="grid grid-2" style="align-content:start">
+          <label class="field">ผู้ประสานงาน<input id="invCustContact"></label>
+          <label class="field">โทรศัพท์<input id="invCustPhone"></label>
+          <label class="field">อีเมล<input id="invCustEmail" type="email"></label>
+          <label class="field">เลขประจำตัวผู้เสียภาษี<input id="invCustTaxId"></label>
+        </div>
+      </div>
+      <label class="field" style="margin-top:13px">โครงการ / รายละเอียดงานที่เรียกเก็บ
+        <input id="invProject" placeholder="ชื่อโครงการหรือขอบเขตงาน">
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>3) รายการที่เรียกเก็บ</h2>
+      <div class="btn-row">
+        <select id="invRatePicker" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;max-width:340px"></select>
+        <button class="btn secondary sm" onclick="addInvItemFromPicker()">+ เพิ่มจากอัตรา</button>
+        <button class="btn ghost sm" onclick="addInvItemRow()">+ เพิ่มแถวว่าง</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl" id="invItemsTable">
+          <thead>
+            <tr>
+              <th style="width:34px">#</th>
+              <th style="width:80px">รหัส</th>
+              <th>รายการ</th>
+              <th style="width:90px">หน่วย</th>
+              <th class="num" style="width:84px">จำนวน</th>
+              <th class="num" style="width:100px">ราคา/หน่วย</th>
+              <th class="num" style="width:72px">ส่วนลด%</th>
+              <th class="num" style="width:110px">จำนวนเงิน</th>
+              <th style="width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+      </div>
+      <div class="totals" style="margin-top:16px">
+        <div class="line"><span>รวมเป็นเงิน (ก่อนส่วนลด)</span><b id="ivSub">0.00</b></div>
+        <div class="line"><span>ส่วนลดรายการ</span><b id="ivItemDisc">0.00</b></div>
+        <div class="line"><span>ส่วนลดท้ายบิล (บาท)</span><input type="number" id="invBillDisc" value="0" step="0.01" oninput="recalcInvTotals()"></div>
+        <div class="line"><span>ราคาหลังหักส่วนลด</span><b id="ivAfter">0.00</b></div>
+        <div class="line"><span>ภาษีมูลค่าเพิ่ม <span id="ivVatLabel">(0%)</span>
+          <label style="font-size:12.5px;font-weight:400;margin-left:6px"><input type="checkbox" id="invVatOn" onchange="recalcInvTotals()" style="width:auto;display:inline"> คิด VAT</label></span><b id="ivVat">0.00</b></div>
+        <div class="line grand"><span>ยอดรวมทั้งสิ้น</span><span id="ivGrand">0.00</span></div>
+        <div class="line"><span>หักภาษี ณ ที่จ่าย <input type="number" id="invWhtRate" value="0" step="0.01" style="width:62px" oninput="recalcInvTotals()">%</span><b id="ivWht">0.00</b></div>
+        <div class="line grand"><span>ยอดชำระสุทธิ</span><span id="ivNet">0.00</span></div>
+        <div class="line" style="font-size:13px;color:var(--muted)"><span>ตัวอักษร</span><span id="ivWords">—</span></div>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin-top:8px">
+        <b>หักภาษี ณ ที่จ่าย</b> ใช้เมื่อผู้ว่าจ้างเป็นนิติบุคคลที่มีหน้าที่หักภาษีค่าบริการ (ปกติ 3%)
+        ยอดรวมทั้งสิ้นคือยอดที่ตั้งหนี้ ส่วนยอดชำระสุทธิคือเงินที่จะได้รับโอนจริง — กรณีไม่มีการหัก ให้ใส่ 0
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>4) การรับชำระเงิน และผู้ลงนาม</h2></div>
+    <div class="card-body">
+      <div class="grid grid-4">
+        <label class="field">วันที่รับชำระ<input type="date" id="invPaidDate"></label>
+        <label class="field">วิธีชำระเงิน
+          <select id="invPayMethod">
+            <option value="">—</option>
+            <option>โอนเงินเข้าบัญชี</option>
+            <option>เงินสด</option>
+            <option>เช็ค</option>
+            <option>ตัดโอนภายในมหาวิทยาลัย</option>
+            <option>อื่น ๆ</option>
+          </select>
+        </label>
+        <label class="field">เลขที่ใบเสร็จรับเงิน<input id="invReceiptNo"></label>
+        <label class="field">จำนวนเงินที่รับชำระแล้ว (บาท)<input type="number" id="invPaidAmount" step="0.01" value="0"></label>
+      </div>
+      <div class="grid grid-2" style="margin-top:13px">
+        <label class="field">เงื่อนไข / หมายเหตุ (แสดงบนเอกสาร)
+          <textarea id="invTerms" style="min-height:120px"></textarea>
+        </label>
+        <div class="grid grid-2" style="align-content:start">
+          <label class="field">ผู้จัดทำ / ผู้วางบิล<input id="invPreparer"></label>
+          <label class="field">ตำแหน่ง<input id="invPreparerPos"></label>
+          <label class="field">ผู้อนุมัติ<input id="invApprover"></label>
+          <label class="field">ตำแหน่ง<input id="invApproverPos"></label>
+          <label class="field" style="grid-column:1/-1">หมายเหตุภายใน (ไม่พิมพ์ลงเอกสาร)
+            <textarea id="invInternal" style="min-height:56px"></textarea>
+          </label>
+        </div>
+      </div>
+      <div id="invSaveWarn" class="alert warn" style="display:none"></div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn success" onclick="saveInvoice()">💾 บันทึกและออกเลขที่</button>
+        <button class="btn" onclick="printInvoice()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+        <button class="btn secondary" onclick="copyInvoiceRow()">📋 คัดลอกแถวสำหรับทะเบียน SERVICE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>ทะเบียนใบแจ้งหนี้ / ใบวางบิล</h2>
+      <div class="btn-row">
+        <input id="invSearchBox" placeholder="ค้นหา เลขที่ / ลูกค้า / โครงการ" oninput="renderInvList()"
+               style="padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit">
+        <select id="invFilterStatus" onchange="renderInvList()" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit">
+          <option value="">ทุกสถานะ</option>
+          <option>ร่าง</option>
+          <option>วางบิลแล้ว / รอชำระ</option>
+          <option>ชำระบางส่วน</option>
+          <option>ชำระครบแล้ว</option>
+          <option>ยกเลิก</option>
+        </select>
+        <button class="btn ghost sm" onclick="exportInvCsv()">⬇️ CSV</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl" id="invListTable">
+          <thead><tr>
+            <th style="width:150px">เลขที่</th>
+            <th style="width:92px">วันที่</th>
+            <th style="width:92px">ครบกำหนด</th>
+            <th>ผู้รับวางบิล / โครงการ</th>
+            <th class="num" style="width:110px">ยอดรวม (บาท)</th>
+            <th class="num" style="width:110px">ยอดชำระสุทธิ</th>
+            <th style="width:150px">สถานะ</th>
+            <th style="width:175px"></th>
+          </tr></thead>
+          <tbody id="invListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============================ อัตราค่าบริการ ============================ -->
 <section class="page" id="page-rates">
   <div class="alert warn">
@@ -748,6 +961,29 @@
         <label class="field">ชั้นอัตราที่ 1<input id="sTier0"></label>
         <label class="field">ชั้นอัตราที่ 2<input id="sTier1"></label>
         <label class="field">ชั้นอัตราที่ 3<input id="sTier2"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ใบแจ้งหนี้ / ใบวางบิล</h2>
+      <span class="hint">ใช้กับเอกสารเรียกเก็บเงินเท่านั้น ไม่กระทบใบเสนอราคา</span></div>
+    <div class="card-body">
+      <div class="grid grid-4">
+        <label class="field">รหัสเอกสารใบแจ้งหนี้<small>เลขที่จะเป็น เช่น PSU-LASC/INV2569-001</small><input id="sInvDocCode" oninput="previewInvNo()"></label>
+        <label class="field">เครดิต (วัน)<small>ใช้คำนวณวันครบกำหนดชำระ</small><input type="number" id="sDueDays" min="0"></label>
+        <label class="field">หักภาษี ณ ที่จ่ายตั้งต้น (%)<small>ภาครัฐ/เอกชนมักหัก 1–3% ไม่หักให้ใส่ 0</small><input type="number" id="sWhtRate" min="0" step="0.01"></label>
+        <label class="field">เลขลำดับใบแจ้งหนี้ถัดไป<input type="number" id="sInvNextRun" min="1" oninput="previewInvNo()"></label>
+      </div>
+      <div class="alert info" style="margin-top:12px">ตัวอย่างเลขที่ใบแจ้งหนี้ถัดไป: <b id="invNoPreview">—</b></div>
+      <div class="grid grid-2" style="margin-top:13px">
+        <label class="field">ข้อมูลบัญชีรับเงิน (พิมพ์บนใบแจ้งหนี้)
+          <small>ชื่อบัญชี / ธนาคาร / สาขา / เลขที่บัญชี</small>
+          <textarea id="sBankInfo" style="min-height:92px"></textarea>
+        </label>
+        <label class="field">เงื่อนไขมาตรฐานของใบแจ้งหนี้
+          <textarea id="sInvTerms" style="min-height:92px"></textarea>
+        </label>
       </div>
     </div>
   </div>
@@ -931,6 +1167,16 @@ const DEFAULT_SETTINGS = {
   fiscal: 'yes',
   validDays: 30,
   vatRate: 7,
+  invDocCode: 'INV',
+  dueDays: 30,
+  whtRate: 0,
+  bankInfo: 'ชื่อบัญชี: มหาวิทยาลัยสงขลานครินทร์ (ศูนย์บริการสัตว์ทดลอง)\nธนาคาร: ....................  สาขา: ....................\nเลขที่บัญชี: ....................  ประเภท: ออมทรัพย์',
+  invTerms: [
+    'กรุณาชำระเงินภายในวันครบกำหนดที่ระบุบนเอกสารฉบับนี้',
+    'โอนเข้าบัญชีตามที่ระบุ แล้วส่งหลักฐานการโอนให้เจ้าหน้าที่เพื่อออกใบเสร็จรับเงิน',
+    'กรณีหักภาษี ณ ที่จ่าย กรุณาส่งหนังสือรับรองการหักภาษี ณ ที่จ่ายให้ศูนย์ฯ ด้วย',
+    'เอกสารฉบับนี้มิใช่ใบเสร็จรับเงิน ศูนย์ฯ จะออกใบเสร็จรับเงินเมื่อได้รับชำระเงินครบถ้วนแล้ว'
+  ].join('\n'),
   tiers: ['ภายในมหาวิทยาลัย (นักวิจัย ม.อ.)', 'หน่วยงานภาครัฐ / สถาบันการศึกษา', 'ภาคเอกชน / บุคคลทั่วไป'],
   preparer: '', preparerPos: 'เจ้าหน้าที่ศูนย์บริการสัตว์ทดลอง',
   approver: '', approverPos: 'ผู้อำนวยการศูนย์บริการสัตว์ทดลอง',
@@ -1047,6 +1293,7 @@ function load() {
   if (!db.meta) db.meta = { rateRef:'', rateEffective:'' };
   if (!db.counters) db.counters = {};
   if (!Array.isArray(db.quotations)) db.quotations = [];
+  if (!Array.isArray(db.invoices)) db.invoices = [];
 }
 /* ระบบเลิกคิดค่าบริการแบบ “ต่อกรง” แล้ว — แปลงอัตราเก่าที่ยังเป็นกรง-วันให้เป็นตัว-วันโดยอัตโนมัติ
    หมายเหตุ: แปลงเฉพาะหน่วยและฐานคำนวณ ไม่แตะตัวเลขอัตรา ผู้ดูแลต้องทบทวนตัวเลขเองเพราะความหมายเปลี่ยนไป */
@@ -1158,18 +1405,34 @@ function yearToken(ceYear) {
     default:    return String(be);
   }
 }
-function buildNo(ceYear, run) {
+/* สร้างเลขที่เอกสารจากรหัสเอกสารที่ระบุ — ใช้ร่วมกันทั้งใบเสนอราคา (QT) และใบแจ้งหนี้ (INV) */
+function buildNoWith(code, ceYear, run) {
   const s = db.settings;
   const digits = Math.max(2, Math.min(6, num(s.runDigits) || 3));
-  const body = (s.docCode || '') + yearToken(ceYear) + '-' + String(run).padStart(digits, '0');
+  const body = (code || '') + yearToken(ceYear) + '-' + String(run).padStart(digits, '0');
   return s.prefix ? (s.prefix + '/' + body) : body;
 }
+function buildNo(ceYear, run) { return buildNoWith(db.settings.docCode, ceYear, run); }
+function buildInvNo(ceYear, run) { return buildNoWith(db.settings.invDocCode || 'INV', ceYear, run); }
 function nextRunFor(ceYear) {
   const key = String(ceYear);
   let run = num(db.counters[key]) || 1;
   const used = new Set(db.quotations.map(q => q.no));
   while (used.has(buildNo(ceYear, run))) run++;
   return run;
+}
+function invCounterKey(ceYear) { return 'inv-' + ceYear; }
+function nextInvRunFor(ceYear) {
+  let run = num(db.counters[invCounterKey(ceYear)]) || 1;
+  const used = new Set(db.invoices.map(x => x.no));
+  while (used.has(buildInvNo(ceYear, run))) run++;
+  return run;
+}
+function previewInvNo() {
+  const setPage = $('page-settings');
+  if (setPage && setPage.classList.contains('active')) readSettingsForm();
+  const y = periodYearCE(todayIso());
+  $('invNoPreview').textContent = buildInvNo(y, num($('sInvNextRun').value) || nextInvRunFor(y));
 }
 function previewNo() {
   // อ่านค่าจากฟอร์มตั้งค่าเฉพาะตอนที่ผู้ใช้อยู่ในหน้าตั้งค่า เพื่อไม่ให้ค่าที่ยังไม่กดบันทึกไปมีผลกับหน้าอื่น
@@ -1192,6 +1455,9 @@ function fillSettingsForm() {
   $('sPreparer').value = s.preparer; $('sPreparerPos').value = s.preparerPos;
   $('sApprover').value = s.approver; $('sApproverPos').value = s.approverPos;
   $('sPrintCopy').value = s.printCopy; $('sTerms').value = s.terms;
+  $('sInvDocCode').value = s.invDocCode; $('sDueDays').value = s.dueDays;
+  $('sWhtRate').value = s.whtRate; $('sBankInfo').value = s.bankInfo; $('sInvTerms').value = s.invTerms;
+  $('sInvNextRun').value = nextInvRunFor(periodYearCE(todayIso()));
   $('sNextRun').value = nextRunFor(periodYearCE(todayIso()));
 }
 function readSettingsForm() {
@@ -1207,13 +1473,17 @@ function readSettingsForm() {
   s.preparer = $('sPreparer').value.trim(); s.preparerPos = $('sPreparerPos').value.trim();
   s.approver = $('sApprover').value.trim(); s.approverPos = $('sApproverPos').value.trim();
   s.printCopy = $('sPrintCopy').value; s.terms = $('sTerms').value;
+  s.invDocCode = $('sInvDocCode').value.trim() || 'INV';
+  s.dueDays = num($('sDueDays').value); s.whtRate = num($('sWhtRate').value);
+  s.bankInfo = $('sBankInfo').value; s.invTerms = $('sInvTerms').value;
 }
 function saveSettings() {
   readSettingsForm();
   const y = periodYearCE(todayIso());
   db.counters[String(y)] = Math.max(1, num($('sNextRun').value) || 1);
+  db.counters[invCounterKey(y)] = Math.max(1, num($('sInvNextRun').value) || 1);
   save();
-  fillTierSelect(); renderRates(); fillRatePicker(); renderAutoPanels(); previewNo();
+  fillTierSelect(); renderRates(); fillRatePicker(); renderAutoPanels(); previewNo(); previewInvNo();
   toast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
 }
 
@@ -1787,6 +2057,7 @@ function renderList() {
             ${isExpired(q) ? '<br><span class="badge b-expire" style="margin-top:3px">เลยวันยืนราคา</span>' : ''}</td>
         <td class="ctr">
           <button class="btn secondary sm" onclick="loadQuotation('${q.id}')">แก้ไข</button>
+          <button class="btn ghost sm" title="สร้างใบแจ้งหนี้จากใบเสนอราคาฉบับนี้" onclick="invoiceFromQuotation('${q.id}')">🧾 ตั้งหนี้</button>
           <button class="btn ghost sm" onclick="printSaved('${q.id}')">พิมพ์</button>
           <button class="btn ghost sm" onclick="duplicateQuotation('${q.id}')">สำเนา</button>
           <button class="btn danger-outline sm" onclick="deleteQuotation('${q.id}')">ลบ</button>
@@ -1973,21 +2244,569 @@ function importJson(ev) {
       const obj = JSON.parse(r.result);
       if (!obj || !Array.isArray(obj.quotations)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
       if (!confirm('กู้คืนข้อมูลจากไฟล์นี้? ข้อมูลปัจจุบันในเครื่องจะถูกแทนที่ทั้งหมด\n' +
-                   'ใบเสนอราคาในไฟล์: ' + obj.quotations.length + ' ฉบับ')) return;
+                   'ใบเสนอราคาในไฟล์: ' + obj.quotations.length + ' ฉบับ' +
+                   '\nใบแจ้งหนี้ในไฟล์: ' + (Array.isArray(obj.invoices) ? obj.invoices.length : 0) + ' ฉบับ')) return;
       db = obj; load(); save();
       fillSettingsForm(); fillTierSelect(); fillStaticSelects();
       renderRates(); renderMaster(); fillRatePicker();
       renderAutoPanels(); renderList(); previewNo();
+      fillInvQuotationPicker(); fillInvTierSelect(); fillInvRatePicker(); renderInvList();
       toast('กู้คืนข้อมูลเรียบร้อยแล้ว');
       // ถ้าล็อกอินอยู่ ให้ส่งข้อมูลที่กู้คืนขึ้นคลาวด์ด้วย เพื่อให้ทุกเครื่องตรงกัน
       if (cloudReady()) {
         db.quotations.forEach(q => cloudPushQuotation(q));
+        db.invoices.forEach(v => cloudPushInvoice(v));
         cloudPushMaster();
       }
     } catch (e) { alert('นำเข้าไม่สำเร็จ: ' + e.message); }
     ev.target.value = '';
   };
   r.readAsText(f);
+}
+
+/* =====================================================================
+   ใบแจ้งหนี้ / ใบวางบิล (Invoice / Billing note)
+   สร้างต่อจากใบเสนอราคาได้ หรือสร้างใบใหม่เปล่า ๆ ก็ได้
+   เก็บแยกจากใบเสนอราคาทั้งในเครื่องและบนคลาวด์ (data/quotation/invoices)
+   ===================================================================== */
+let invItems = [];          // รายการในใบที่กำลังแก้ไข
+let editingInvId = null;    // id ของใบที่กำลังแก้ไข (null = ใบใหม่)
+
+const INV_STATUS_CLASS = {
+  'ร่าง':'b-draft', 'วางบิลแล้ว / รอชำระ':'b-issued', 'ชำระบางส่วน':'b-expire',
+  'ชำระครบแล้ว':'b-accept', 'ยกเลิก':'b-reject'
+};
+const INV_OPEN_STATUSES = ['วางบิลแล้ว / รอชำระ', 'ชำระบางส่วน'];
+
+function invOverdue(v) {
+  return !!v.due && v.due < todayIso() && INV_OPEN_STATUSES.indexOf(v.status) >= 0;
+}
+
+/* ---------- ตัวเลือกและฟอร์ม ---------- */
+function fillInvQuotationPicker() {
+  const sel = $('invFromQuotation');
+  if (!sel) return;
+  const cur = sel.value;
+  const list = db.quotations.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  sel.innerHTML = '<option value="">— เลือกใบเสนอราคาที่จะนำมาตั้งหนี้ —</option>' +
+    list.map(q => `<option value="${esc(q.id)}">${esc(q.no)} · ${esc(q.custName || '')} · ${money(q.grand)} บ.</option>`).join('');
+  if (cur) sel.value = cur;
+}
+function fillInvTierSelect() {
+  const sel = $('invTier'); if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = db.settings.tiers.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join('');
+  if (cur !== '') sel.value = cur;
+}
+function fillInvRatePicker() {
+  const sel = $('invRatePicker'); if (!sel) return;
+  const t = parseInt($('invTier').value, 10) || 0;
+  const groups = {};
+  db.rates.forEach((r, i) => { (groups[r.cat] = groups[r.cat] || []).push({ r, i }); });
+  sel.innerHTML = Object.keys(groups).map(cat =>
+    `<optgroup label="${esc(cat)}">` + groups[cat].map(o =>
+      `<option value="${o.i}">${esc(o.r.code)} — ${esc(o.r.name)} (${money(o.r.r[t])} บ./${esc(o.r.unit)})</option>`
+    ).join('') + '</optgroup>').join('');
+}
+function syncDueDate() {
+  const d = $('invDate').value;
+  if (d && !$('invDue')._touched) $('invDue').value = addDays(d, num(db.settings.dueDays));
+}
+function onInvStatusChange() {
+  // ทำเครื่องหมายชำระครบแล้วแต่ยังไม่ได้ลงวันที่รับชำระ ให้เติมวันที่วันนี้ให้
+  if ($('invStatus').value === 'ชำระครบแล้ว' && !$('invPaidDate').value) $('invPaidDate').value = todayIso();
+}
+
+/* ---------- รายการที่เรียกเก็บ ---------- */
+function renderInvItems() {
+  const body = $('invItemsBody');
+  if (invItems.length === 0) {
+    body.innerHTML = '<tr><td colspan="9" class="empty">ยังไม่มีรายการ — ดึงจากใบเสนอราคา หรือเพิ่มจากตารางอัตรา</td></tr>';
+  } else {
+    body.innerHTML = invItems.map((it, i) => `
+      <tr>
+        <td class="ctr">${i+1}</td>
+        <td><input value="${esc(it.code)}" onchange="updInvItem(${i},'code',this.value)"></td>
+        <td><input value="${esc(it.name)}" onchange="updInvItem(${i},'name',this.value)"></td>
+        <td><input value="${esc(it.unit)}" onchange="updInvItem(${i},'unit',this.value)"></td>
+        <td class="num"><input class="num" type="number" step="0.01" value="${num(it.qty)}" onchange="updInvItem(${i},'qty',this.value)"></td>
+        <td class="num"><input class="num" type="number" step="0.01" value="${num(it.price)}" onchange="updInvItem(${i},'price',this.value)"></td>
+        <td class="num"><input class="num" type="number" step="0.01" value="${num(it.disc)}" onchange="updInvItem(${i},'disc',this.value)"></td>
+        <td class="num"><b>${money(itemAmount(it))}</b></td>
+        <td class="ctr"><button class="btn danger-outline sm" title="ลบรายการ" onclick="delInvItem(${i})">✕</button></td>
+      </tr>`).join('');
+  }
+  recalcInvTotals();
+}
+function updInvItem(i, field, val) {
+  const it = invItems[i]; if (!it) return;
+  it[field] = (field === 'qty' || field === 'price' || field === 'disc') ? num(val) : val;
+  renderInvItems();
+}
+function delInvItem(i) { invItems.splice(i, 1); renderInvItems(); }
+function addInvItemRow() { invItems.push({ code:'', name:'', unit:'', qty:1, price:0, disc:0 }); renderInvItems(); }
+function addInvItemFromPicker() {
+  const r = db.rates[+$('invRatePicker').value];
+  if (!r) { toast('ยังไม่มีอัตราให้เลือก'); return; }
+  const t = parseInt($('invTier').value, 10) || 0;
+  invItems.push({ code:r.code, name:r.name, unit:r.unit, qty:1, price:num(r.r[t]), disc:0 });
+  renderInvItems();
+}
+
+/* ---------- ยอดเงิน ---------- */
+function invTotals() {
+  let gross = 0, itemDisc = 0;
+  invItems.forEach(it => {
+    const g = num(it.qty) * num(it.price);
+    gross += g; itemDisc += g * num(it.disc) / 100;
+  });
+  const billDisc = num($('invBillDisc').value);
+  const after = Math.max(0, gross - itemDisc - billDisc);
+  const vatRate = $('invVatOn').checked ? num(db.settings.vatRate) : 0;
+  const vat = after * vatRate / 100;
+  const grand = after + vat;
+  const whtRate = num($('invWhtRate').value);
+  const wht = after * whtRate / 100;      // หัก ณ ที่จ่ายคิดจากฐานก่อน VAT ตามหลักปฏิบัติ
+  return { gross, itemDisc, billDisc, after, vatRate, vat, grand, whtRate, wht, netPay: grand - wht };
+}
+function recalcInvTotals() {
+  const t = invTotals();
+  $('ivSub').textContent = money(t.gross);
+  $('ivItemDisc').textContent = money(t.itemDisc);
+  $('ivAfter').textContent = money(t.after);
+  $('ivVatLabel').textContent = '(' + num(db.settings.vatRate) + '%)';
+  $('ivVat').textContent = money(t.vat);
+  $('ivGrand').textContent = money(t.grand);
+  $('ivWht').textContent = money(t.wht);
+  $('ivNet').textContent = money(t.netPay);
+  $('ivWords').textContent = bahtText(t.netPay);
+}
+
+/* ---------- สร้าง / บันทึก ---------- */
+function newInvoice() {
+  if (invItems.length && !confirm('เริ่มใบแจ้งหนี้ฉบับใหม่? ข้อมูลที่ยังไม่บันทึกจะหายไป')) return;
+  const s = db.settings;
+  editingInvId = null; invItems = [];
+  ['invNo','invQuotationNo','invPoNo','invServiceNo','invCustName','invCustOrg','invCustAddr',
+   'invCustContact','invCustPhone','invCustEmail','invCustTaxId','invProject','invReceiptNo','invInternal'
+  ].forEach(id => { $(id).value = ''; });
+  $('invDocType').value = 'ใบแจ้งหนี้';
+  $('invDate').value = todayIso();
+  $('invDue')._touched = false;
+  $('invDue').value = addDays(todayIso(), num(s.dueDays));
+  $('invStatus').value = 'ร่าง';
+  $('invTier').value = '0';
+  $('invBillDisc').value = 0;
+  $('invVatOn').checked = false;
+  $('invWhtRate').value = num(s.whtRate);
+  $('invPaidDate').value = ''; $('invPayMethod').value = ''; $('invPaidAmount').value = 0;
+  $('invTerms').value = s.invTerms;
+  $('invPreparer').value = s.preparer; $('invPreparerPos').value = s.preparerPos;
+  $('invApprover').value = s.approver; $('invApproverPos').value = s.approverPos;
+  $('invEditingBadge').style.display = 'none';
+  $('invSaveWarn').style.display = 'none';
+  $('invFromQuotation').value = '';
+  fillInvRatePicker(); renderInvItems();
+}
+function buildFromQuotation() {
+  const id = $('invFromQuotation').value;
+  if (!id) { toast('กรุณาเลือกใบเสนอราคาก่อน'); return; }
+  const q = db.quotations.find(x => x.id === id);
+  if (!q) { toast('ไม่พบใบเสนอราคาที่เลือก'); return; }
+  if (invItems.length && !confirm('ดึงข้อมูลจาก ' + q.no + ' มาแทนที่ข้อมูลในฟอร์มตอนนี้?')) return;
+
+  const dup = db.invoices.filter(v => v.quotationId === id && v.status !== 'ยกเลิก');
+  if (dup.length && !confirm('ใบเสนอราคา ' + q.no + ' เคยตั้งหนี้ไปแล้ว ' + dup.length + ' ฉบับ (' +
+      dup.map(v => v.no).join(', ') + ')\n\nต้องการออกใบแจ้งหนี้เพิ่มอีกฉบับหรือไม่?')) return;
+
+  editingInvId = null;
+  $('invNo').value = '';
+  $('invDate').value = todayIso();
+  $('invDue')._touched = false;
+  $('invDue').value = addDays(todayIso(), num(db.settings.dueDays));
+  $('invStatus').value = 'ร่าง';
+  $('invQuotationNo').value = q.no || '';
+  $('invServiceNo').value = [q.serviceNo, q.studyNo].filter(Boolean).join(' / ');
+  $('invTier').value = String(q.tier || 0);
+  $('invCustName').value = q.custName || ''; $('invCustOrg').value = q.custOrg || '';
+  $('invCustAddr').value = q.custAddr || ''; $('invCustContact').value = q.custContact || '';
+  $('invCustPhone').value = q.custPhone || ''; $('invCustEmail').value = q.custEmail || '';
+  $('invCustTaxId').value = q.custTaxId || '';
+  $('invProject').value = q.project || '';
+  $('invBillDisc').value = num(q.billDisc);
+  $('invVatOn').checked = !!q.vatOn;
+  $('invWhtRate').value = num(db.settings.whtRate);
+  invItems = JSON.parse(JSON.stringify(q.items || []));
+  $('invEditingBadge').style.display = '';
+  $('invEditingBadge').textContent = 'ตั้งหนี้จาก ' + q.no + ' (ยังไม่ออกเลขที่)';
+  $('invSaveWarn').style.display = 'none';
+  fillInvRatePicker(); renderInvItems();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('ดึงข้อมูลจาก ' + q.no + ' แล้ว — ตรวจรายการแล้วกดบันทึก');
+}
+/* เรียกจากปุ่ม “ตั้งหนี้” ในทะเบียนใบเสนอราคา */
+function invoiceFromQuotation(id) {
+  showTab('invoice');
+  $('invFromQuotation').value = id;
+  buildFromQuotation();
+}
+function collectInvoice() {
+  const t = invTotals();
+  const qRef = db.quotations.find(q => q.no === $('invQuotationNo').value.trim());
+  return {
+    id: editingInvId || ('IV' + Date.now()),
+    no: $('invNo').value.trim(),
+    docType: $('invDocType').value,
+    date: $('invDate').value,
+    due: $('invDue').value,
+    status: $('invStatus').value,
+    quotationNo: $('invQuotationNo').value.trim(),
+    quotationId: qRef ? qRef.id : '',
+    poNo: $('invPoNo').value.trim(),
+    serviceNo: $('invServiceNo').value.trim(),
+    tier: parseInt($('invTier').value, 10) || 0,
+    tierName: db.settings.tiers[parseInt($('invTier').value, 10) || 0],
+    custName: $('invCustName').value.trim(),
+    custOrg: $('invCustOrg').value.trim(),
+    custAddr: $('invCustAddr').value.trim(),
+    custContact: $('invCustContact').value.trim(),
+    custPhone: $('invCustPhone').value.trim(),
+    custEmail: $('invCustEmail').value.trim(),
+    custTaxId: $('invCustTaxId').value.trim(),
+    project: $('invProject').value.trim(),
+    items: JSON.parse(JSON.stringify(invItems)),
+    billDisc: t.billDisc, vatOn: $('invVatOn').checked, vatRate: t.vatRate,
+    sub: t.gross, itemDisc: t.itemDisc, after: t.after, vat: t.vat, grand: t.grand,
+    whtRate: t.whtRate, wht: t.wht, netPay: t.netPay,
+    paidDate: $('invPaidDate').value,
+    payMethod: $('invPayMethod').value,
+    receiptNo: $('invReceiptNo').value.trim(),
+    paidAmount: num($('invPaidAmount').value),
+    terms: $('invTerms').value,
+    preparer: $('invPreparer').value.trim(), preparerPos: $('invPreparerPos').value.trim(),
+    approver: $('invApprover').value.trim(), approverPos: $('invApproverPos').value.trim(),
+    internal: $('invInternal').value.trim(),
+    bankInfo: db.settings.bankInfo,
+    updatedAt: new Date().toISOString()
+  };
+}
+function validateInvoice() {
+  const errs = [];
+  if (!$('invDate').value) errs.push('ยังไม่ได้ระบุวันที่เอกสาร');
+  if (!$('invCustName').value.trim()) errs.push('ยังไม่ได้ระบุชื่อผู้รับวางบิล');
+  if (invItems.length === 0) errs.push('ยังไม่มีรายการที่เรียกเก็บ');
+  if (invItems.some(it => !String(it.name).trim())) errs.push('มีรายการที่ยังไม่ได้ระบุชื่อรายการ');
+  if (invTotals().grand <= 0) errs.push('ยอดรวมทั้งสิ้นเป็น 0 — ตรวจสอบจำนวนและราคาต่อหน่วย');
+  return errs;
+}
+async function allocateInvNo(dateIso) {
+  const y = periodYearCE(dateIso), key = invCounterKey(y);
+  if (fb && cloudUser) {
+    try {
+      const localNext = Math.max(1, num(db.counters[key]) || 1);
+      const res = await fb.runTransaction(
+        fb.ref(fb.rtdb, CLOUD_ROOT + '/counters/' + key),
+        (cur) => (cur == null ? localNext : cur + 1)
+      );
+      let run = num(res.snapshot.val()) || localNext;
+      const used = new Set(db.invoices.map(x => x.no));
+      if (used.has(buildInvNo(y, run))) {
+        while (used.has(buildInvNo(y, run))) run++;
+        await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/counters/' + key), run);
+      }
+      db.counters[key] = run + 1;
+      return buildInvNo(y, run);
+    } catch (e) {
+      setCloudChip('err', '⚠ จองเลขที่จากคลาวด์ไม่สำเร็จ — ใช้เลขลำดับในเครื่องแทน');
+    }
+  }
+  const run = nextInvRunFor(y);
+  db.counters[key] = run + 1;
+  return buildInvNo(y, run);
+}
+async function saveInvoice() {
+  const errs = validateInvoice();
+  const warn = $('invSaveWarn');
+  if (errs.length) {
+    warn.innerHTML = '<b>ยังบันทึกไม่ได้:</b><ul class="plain" style="margin-top:5px">' +
+      errs.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>';
+    warn.style.display = 'block';
+    warn.scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
+  warn.style.display = 'none';
+  const v = collectInvoice();
+  if (!v.no) {
+    v.no = await allocateInvNo(v.date);
+    $('invNo').value = v.no;
+  }
+  const idx = db.invoices.findIndex(x => x.id === v.id);
+  if (idx >= 0) { v.createdAt = db.invoices[idx].createdAt; db.invoices[idx] = v; }
+  else { v.createdAt = v.updatedAt; db.invoices.unshift(v); }
+  editingInvId = v.id;
+  $('invEditingBadge').style.display = ''; $('invEditingBadge').textContent = 'บันทึกแล้ว: ' + v.no;
+  save(); renderInvList(); fillSettingsForm();
+  toast('บันทึกเรียบร้อย — เลขที่ ' + v.no);
+  cloudPushInvoice(v);
+}
+function loadInvoice(id) {
+  const v = db.invoices.find(x => x.id === id); if (!v) return;
+  editingInvId = v.id;
+  $('invDocType').value = v.docType || 'ใบแจ้งหนี้';
+  $('invNo').value = v.no; $('invDate').value = v.date; $('invDue').value = v.due || '';
+  $('invDue')._touched = true;
+  $('invStatus').value = v.status;
+  $('invQuotationNo').value = v.quotationNo || ''; $('invPoNo').value = v.poNo || '';
+  $('invServiceNo').value = v.serviceNo || '';
+  $('invTier').value = String(v.tier || 0);
+  $('invCustName').value = v.custName || ''; $('invCustOrg').value = v.custOrg || '';
+  $('invCustAddr').value = v.custAddr || ''; $('invCustContact').value = v.custContact || '';
+  $('invCustPhone').value = v.custPhone || ''; $('invCustEmail').value = v.custEmail || '';
+  $('invCustTaxId').value = v.custTaxId || ''; $('invProject').value = v.project || '';
+  $('invBillDisc').value = num(v.billDisc); $('invVatOn').checked = !!v.vatOn;
+  $('invWhtRate').value = num(v.whtRate);
+  $('invPaidDate').value = v.paidDate || ''; $('invPayMethod').value = v.payMethod || '';
+  $('invReceiptNo').value = v.receiptNo || ''; $('invPaidAmount').value = num(v.paidAmount);
+  $('invTerms').value = v.terms || ''; $('invInternal').value = v.internal || '';
+  $('invPreparer').value = v.preparer || ''; $('invPreparerPos').value = v.preparerPos || '';
+  $('invApprover').value = v.approver || ''; $('invApproverPos').value = v.approverPos || '';
+  invItems = JSON.parse(JSON.stringify(v.items || []));
+  $('invEditingBadge').style.display = ''; $('invEditingBadge').textContent = 'กำลังแก้ไข: ' + v.no;
+  $('invSaveWarn').style.display = 'none';
+  fillInvRatePicker(); renderInvItems();
+  showTab('invoice'); window.scrollTo({ top:0, behavior:'smooth' });
+}
+function duplicateInvoice(id) {
+  const v = db.invoices.find(x => x.id === id); if (!v) return;
+  loadInvoice(id);
+  editingInvId = null;
+  $('invNo').value = '';
+  $('invDate').value = todayIso();
+  $('invDue')._touched = false;
+  $('invDue').value = addDays(todayIso(), num(db.settings.dueDays));
+  $('invStatus').value = 'ร่าง';
+  $('invPaidDate').value = ''; $('invReceiptNo').value = ''; $('invPaidAmount').value = 0;
+  $('invEditingBadge').textContent = 'สำเนาจาก ' + v.no + ' (ยังไม่ออกเลขที่)';
+  toast('สร้างสำเนาแล้ว — กดบันทึกเพื่อออกเลขที่ใหม่');
+}
+function deleteInvoice(id) {
+  const v = db.invoices.find(x => x.id === id); if (!v) return;
+  if (!confirm('ลบเอกสารเลขที่ ' + v.no + ' ออกจากทะเบียน?\nการลบไม่คืนเลขที่ให้ใช้ซ้ำ')) return;
+  db.invoices = db.invoices.filter(x => x.id !== id);
+  if (editingInvId === id) { editingInvId = null; $('invEditingBadge').style.display = 'none'; }
+  save(); renderInvList(); cloudRemoveInvoice(id); toast('ลบแล้ว');
+}
+
+/* ---------- ทะเบียน ---------- */
+function renderInvList() {
+  const kw = ($('invSearchBox').value || '').trim().toLowerCase();
+  const fs = $('invFilterStatus').value;
+  const rows = db.invoices.filter(v => {
+    if (fs && v.status !== fs) return false;
+    if (!kw) return true;
+    return [v.no, v.custName, v.custOrg, v.project, v.quotationNo, v.poNo]
+      .some(x => String(x || '').toLowerCase().indexOf(kw) >= 0);
+  });
+  $('invListBody').innerHTML = rows.length === 0
+    ? '<tr><td colspan="8" class="empty">ยังไม่มีใบแจ้งหนี้ในทะเบียน</td></tr>'
+    : rows.map(v => `
+      <tr>
+        <td><b>${esc(v.no)}</b><br><span class="muted" style="font-size:12px">${esc(v.docType || '')}</span>
+            ${v.quotationNo ? '<br><span class="muted" style="font-size:12px">อ้างอิง ' + esc(v.quotationNo) + '</span>' : ''}</td>
+        <td class="ctr">${esc(thaiDate(v.date))}</td>
+        <td class="ctr">${esc(thaiDate(v.due))}</td>
+        <td>${esc(v.custName)}${v.custOrg ? ' <span class="muted">· ' + esc(v.custOrg) + '</span>' : ''}
+            <br><span class="muted" style="font-size:12.5px">${esc(v.project || '')}</span></td>
+        <td class="num">${money(v.grand)}</td>
+        <td class="num"><b>${money(v.netPay)}</b></td>
+        <td class="ctr"><span class="badge ${INV_STATUS_CLASS[v.status] || 'b-draft'}">${esc(v.status)}</span>
+            ${invOverdue(v) ? '<br><span class="badge b-reject" style="margin-top:3px">เกินกำหนดชำระ</span>' : ''}</td>
+        <td class="ctr">
+          <button class="btn secondary sm" onclick="loadInvoice('${v.id}')">แก้ไข</button>
+          <button class="btn ghost sm" onclick="printSavedInvoice('${v.id}')">พิมพ์</button>
+          <button class="btn ghost sm" onclick="duplicateInvoice('${v.id}')">สำเนา</button>
+          <button class="btn danger-outline sm" onclick="deleteInvoice('${v.id}')">ลบ</button>
+        </td>
+      </tr>`).join('');
+  renderInvStats();
+}
+function renderInvStats() {
+  const vs = db.invoices.filter(v => v.status !== 'ยกเลิก');
+  const sum = (f) => vs.filter(f).reduce((a, v) => a + num(v.netPay), 0);
+  const open = vs.filter(v => INV_OPEN_STATUSES.indexOf(v.status) >= 0);
+  const stats = [
+    { l:'เอกสารทั้งหมด', v:db.invoices.length + ' ฉบับ' },
+    { l:'มูลค่าที่ตั้งหนี้ (บาท)', v:money(sum(() => true)) },
+    { l:'รอรับชำระ (บาท)', v:money(open.reduce((a, v) => a + num(v.netPay) - num(v.paidAmount), 0)) },
+    { l:'รับชำระครบแล้ว (บาท)', v:money(sum(v => v.status === 'ชำระครบแล้ว')) },
+    { l:'เกินกำหนดชำระ', v:vs.filter(invOverdue).length + ' ฉบับ' }
+  ];
+  $('invStatGrid').innerHTML = stats.map(s =>
+    `<div class="stat"><div class="v">${s.v}</div><div class="l">${esc(s.l)}</div></div>`).join('');
+}
+
+/* ---------- พิมพ์เอกสาร ---------- */
+function invoiceHtml(v, copyLabel) {
+  const s = db.settings;
+  const rows = (v.items || []).map((it, i) => `
+    <tr>
+      <td class="ctr">${i+1}</td>
+      <td class="ctr">${esc(it.code)}</td>
+      <td>${esc(it.name)}</td>
+      <td class="ctr">${esc(it.unit)}</td>
+      <td class="num">${num(it.qty).toLocaleString('th-TH', { maximumFractionDigits:2 })}</td>
+      <td class="num">${money(it.price)}</td>
+      <td class="num">${num(it.disc) ? num(it.disc) + '%' : '-'}</td>
+      <td class="num">${money(itemAmount(it))}</td>
+    </tr>`).join('');
+  const filler = Math.max(0, 8 - (v.items || []).length);
+  const blanks = new Array(filler).fill('<tr><td class="ctr">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+  const terms = String(v.terms || '').split('\n').filter(x => x.trim())
+    .map(x => '<li>' + esc(x.trim()) + '</li>').join('');
+  const bank = String(v.bankInfo || s.bankInfo || '').split('\n').filter(x => x.trim())
+    .map(x => esc(x.trim())).join('<br>');
+  const titleEn = v.docType === 'ใบวางบิล' ? 'BILLING NOTE'
+                : v.docType === 'ใบแจ้งหนี้' ? 'INVOICE' : 'INVOICE / BILLING NOTE';
+
+  return `<div class="qt-doc">
+    <div class="qt-watermark"><img src="logo-lasc.png" alt=""></div>
+    <div class="qt-head">
+      <div class="qt-logo"><img src="logo-lasc.png" alt="PSU:LASC"></div>
+      <div class="org">
+        <div class="th">${esc(s.orgTh)}</div>
+        <div class="en">${esc(s.orgEn)}</div>
+        <div class="addr">${esc(s.orgAddr)}${s.orgPhone ? ' · โทร. ' + esc(s.orgPhone) : ''}${s.orgEmail ? ' · ' + esc(s.orgEmail) : ''}
+          ${s.orgTaxId ? '<br>เลขประจำตัวผู้เสียภาษี ' + esc(s.orgTaxId) : ''}</div>
+      </div>
+      <div class="qt-copy">${esc(copyLabel)}</div>
+    </div>
+    <div class="qt-title"><div class="t1">${esc(v.docType || 'ใบแจ้งหนี้')}</div><div class="t2">${esc(titleEn)}</div></div>
+    <div class="qt-meta">
+      <div><table>
+        <tr><td class="k">เรียน</td><td><b>${esc(v.custName)}</b></td></tr>
+        <tr><td class="k">หน่วยงาน</td><td>${esc(v.custOrg || '-')}</td></tr>
+        <tr><td class="k">ที่อยู่</td><td>${esc(v.custAddr || '-')}</td></tr>
+        <tr><td class="k">ผู้ประสานงาน</td><td>${esc(v.custContact || '-')}${v.custPhone ? ' · โทร. ' + esc(v.custPhone) : ''}</td></tr>
+        <tr><td class="k">เลขผู้เสียภาษี</td><td>${esc(v.custTaxId || '-')}</td></tr>
+      </table></div>
+      <div><table>
+        <tr><td class="k">เลขที่</td><td><b>${esc(v.no || '(ยังไม่ออกเลขที่)')}</b></td></tr>
+        <tr><td class="k">วันที่</td><td>${esc(thaiDate(v.date))}</td></tr>
+        <tr><td class="k">ครบกำหนดชำระ</td><td><b>${esc(thaiDate(v.due))}</b></td></tr>
+        <tr><td class="k">อ้างอิงใบเสนอราคา</td><td>${esc(v.quotationNo || '-')}</td></tr>
+        <tr><td class="k">เลขที่ใบสั่งซื้อ</td><td>${esc(v.poNo || '-')}</td></tr>
+      </table></div>
+    </div>
+    <div style="border:1px solid #666;border-top:none;padding:5px 9px;font-size:12.3px">
+      <b>โครงการ / งานที่เรียกเก็บ:</b> ${esc(v.project || '-')}
+      ${v.serviceNo ? ' · <b>เลขที่รับบริการ:</b> ' + esc(v.serviceNo) : ''}
+    </div>
+    <table class="qt-items">
+      <thead><tr>
+        <th style="width:26px">ที่</th><th style="width:58px">รหัส</th><th>รายการ</th>
+        <th style="width:58px">หน่วย</th><th style="width:52px">จำนวน</th>
+        <th style="width:66px">ราคา/หน่วย</th><th style="width:44px">ส่วนลด</th><th style="width:78px">จำนวนเงิน</th>
+      </tr></thead>
+      <tbody>${rows}${blanks}</tbody>
+    </table>
+    <div class="qt-sum">
+      <div class="words">
+        <b>ยอดชำระสุทธิ (ตัวอักษร)</b><br>( ${esc(bahtText(v.netPay))} )
+        ${bank ? '<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #999"><b>ชำระเงินโดยโอนเข้าบัญชี</b><br>' + bank + '</div>' : ''}
+      </div>
+      <div class="amt"><table>
+        <tr><td class="k">รวมเป็นเงิน</td><td class="v">${money(v.sub)}</td></tr>
+        <tr><td class="k">หักส่วนลด</td><td class="v">${money(num(v.itemDisc) + num(v.billDisc))}</td></tr>
+        <tr><td class="k">ราคาหลังหักส่วนลด</td><td class="v">${money(v.after)}</td></tr>
+        <tr><td class="k">ภาษีมูลค่าเพิ่ม ${num(v.vatRate)}%</td><td class="v">${money(v.vat)}</td></tr>
+        <tr class="grand"><td class="k">ยอดรวมทั้งสิ้น</td><td class="v">${money(v.grand)}</td></tr>
+        <tr><td class="k">หักภาษี ณ ที่จ่าย ${num(v.whtRate)}%</td><td class="v">${money(v.wht)}</td></tr>
+        <tr class="grand"><td class="k">ยอดชำระสุทธิ</td><td class="v">${money(v.netPay)}</td></tr>
+      </table></div>
+    </div>
+    <div class="qt-terms"><b>เงื่อนไขการชำระเงิน</b><ol>${terms}</ol></div>
+    <div class="qt-sign">
+      <div><div class="line"></div>( ${esc(v.preparer || '.'.repeat(24))} )<br>${esc(v.preparerPos || 'ผู้วางบิล')}<br>วันที่ ......../......../........</div>
+      <div><div class="line"></div>( ${esc(v.approver || '.'.repeat(24))} )<br>${esc(v.approverPos || 'ผู้มีอำนาจลงนาม')}<br>วันที่ ......../......../........</div>
+      <div><div class="line"></div>( ${'.'.repeat(24)} )<br>ผู้รับวางบิล<br>วันที่ ......../......../........</div>
+    </div>
+    <div class="qt-foot">
+      <span>เอกสารฉบับนี้มิใช่ใบเสร็จรับเงิน · ศูนย์บริการสัตว์ทดลอง ม.อ.</span>
+      <span>พิมพ์เมื่อ ${esc(thaiDate(todayIso()))}</span>
+    </div>
+  </div>`;
+}
+function doPrintInvoice(v) {
+  const copies = db.settings.printCopy === 'yes'
+    ? [invoiceHtml(v, 'ต้นฉบับ / ORIGINAL'), invoiceHtml(v, 'สำเนา / COPY')]
+    : [invoiceHtml(v, 'ต้นฉบับ / ORIGINAL')];
+  $('printArea').innerHTML = copies.join('');
+  window.print();
+}
+function printInvoice() {
+  const errs = validateInvoice();
+  if (errs.length && !confirm('ข้อมูลยังไม่ครบ:\n· ' + errs.join('\n· ') + '\n\nต้องการพิมพ์ร่างต่อไปหรือไม่?')) return;
+  doPrintInvoice(collectInvoice());
+}
+function printSavedInvoice(id) {
+  const v = db.invoices.find(x => x.id === id);
+  if (v) doPrintInvoice(v);
+}
+
+/* ---------- ส่งออก ---------- */
+function copyInvoiceRow() {
+  const v = collectInvoice();
+  const row = [
+    v.custName, [v.custOrg, v.custAddr].filter(Boolean).join(' '), v.custContact, v.custPhone, v.custEmail,
+    v.project, v.quotationNo, v.no, v.date, v.due,
+    num(v.grand).toFixed(2), num(v.netPay).toFixed(2), v.status, v.paidDate, v.receiptNo
+  ].map(x => String(x == null ? '' : x).replace(/\t/g, ' ').replace(/\r?\n/g, ' ')).join('\t');
+  const done = () => toast('คัดลอกแล้ว — วางในชีท SERVICE ได้เลย (15 คอลัมน์)');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(row).then(done, () => fallbackCopy(row, done));
+  } else fallbackCopy(row, done);
+}
+function exportInvCsv() {
+  const head = ['เลขที่เอกสาร','ประเภทเอกสาร','วันที่','ครบกำหนดชำระ','สถานะ','อ้างอิงใบเสนอราคา','เลขที่ใบสั่งซื้อ',
+    'ผู้รับวางบิล','หน่วยงาน','เลขประจำตัวผู้เสียภาษี','โครงการ','รวมเป็นเงิน','ส่วนลดรวม','ภาษีมูลค่าเพิ่ม',
+    'ยอดรวมทั้งสิ้น','หักภาษี ณ ที่จ่าย','ยอดชำระสุทธิ','รับชำระแล้ว','วันที่รับชำระ','วิธีชำระ','เลขที่ใบเสร็จ'];
+  const lines = [head.join(',')].concat(db.invoices.map(v => [
+    v.no, v.docType, v.date, v.due, v.status, v.quotationNo, v.poNo,
+    v.custName, v.custOrg, v.custTaxId, v.project,
+    num(v.sub).toFixed(2), (num(v.itemDisc) + num(v.billDisc)).toFixed(2), num(v.vat).toFixed(2),
+    num(v.grand).toFixed(2), num(v.wht).toFixed(2), num(v.netPay).toFixed(2), num(v.paidAmount).toFixed(2),
+    v.paidDate, v.payMethod, v.receiptNo
+  ].map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')));
+  download('LASC-invoices-' + todayIso() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('ส่งออก CSV แล้ว (เปิดด้วย Excel ได้ทันที)');
+}
+
+/* ---------- ซิงก์คลาวด์ ---------- */
+async function cloudPushInvoice(v) {
+  if (!cloudReady()) return;
+  try {
+    setCloudChip('', '☁ กำลังบันทึกขึ้นคลาวด์…');
+    await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/invoices/' + v.id), v);
+    await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/updatedAt'), new Date().toISOString());
+    setCloudChip('ok', '☁ ซิงก์แล้ว · ' + (cloudUser.email || ''));
+  } catch (e) {
+    setCloudChip('err', '⚠ บันทึกขึ้นคลาวด์ไม่สำเร็จ — ข้อมูลยังอยู่ในเครื่อง');
+  }
+}
+async function cloudRemoveInvoice(id) {
+  if (!cloudReady()) return;
+  try { await fb.remove(fb.ref(fb.rtdb, CLOUD_ROOT + '/invoices/' + id)); } catch (e) {}
+}
+function applyCloudInvoices(remote) {
+  applyingSnapshot = true;
+  try {
+    const list = remote ? Object.keys(remote).map(k => remote[k]) : [];
+    list.forEach(v => { if (!Array.isArray(v.items)) v.items = []; });
+    list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    db.invoices = list;
+    save();
+    renderInvList();
+  } finally { applyingSnapshot = false; }
 }
 
 /* ================= แท็บ / เริ่มระบบ ================= */
@@ -1997,7 +2816,8 @@ function showTab(name) {
   if (name === 'list') renderList();
   if (name === 'rates') renderRates();
   if (name === 'master') renderMaster();
-  if (name === 'settings') { fillSettingsForm(); previewNo(); }
+  if (name === 'invoice') { fillInvQuotationPicker(); fillInvTierSelect(); fillInvRatePicker(); renderInvList(); }
+  if (name === 'settings') { fillSettingsForm(); previewNo(); previewInvNo(); }
 }
 function init() {
   load();
@@ -2012,6 +2832,11 @@ function init() {
   newQuotation();
   renderList();
   previewNo();
+  fillInvQuotationPicker(); fillInvTierSelect();
+  $('invTier').addEventListener('change', fillInvRatePicker);
+  $('invDue').addEventListener('input', function () { this._touched = true; });
+  newInvoice();
+  renderInvList();
   initPWA();
 }
 document.addEventListener('DOMContentLoaded', init);
@@ -2262,6 +3087,13 @@ window.onFirebaseReady = function (api) {
       for (const q of localOnly) await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/quotations/' + q.id), q);
       if (localOnly.length) toast('อัปโหลดใบเสนอราคาในเครื่อง ' + localOnly.length + ' ฉบับขึ้นคลาวด์เรียบร้อย');
 
+      // ใบแจ้งหนี้: อัปโหลดที่มีเฉพาะในเครื่องนี้ขึ้นคลาวด์เช่นกัน
+      const iSnap = await fb.get(fb.ref(fb.rtdb, CLOUD_ROOT + '/invoices'));
+      const iRemoteIds = new Set(iSnap.exists() ? Object.keys(iSnap.val()) : []);
+      const iLocalOnly = db.invoices.filter(v => !iRemoteIds.has(v.id));
+      for (const v of iLocalOnly) await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/invoices/' + v.id), v);
+      if (iLocalOnly.length) toast('อัปโหลดใบแจ้งหนี้ในเครื่อง ' + iLocalOnly.length + ' ฉบับขึ้นคลาวด์เรียบร้อย');
+
       // ข้อมูลหลัก: ถ้าคลาวด์ยังว่าง ให้ส่งของเครื่องนี้ขึ้นไปเป็นชุดตั้งต้น
       const mSnap = await fb.get(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'));
       if (!mSnap.exists()) await fb.set(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'), masterPayload());
@@ -2275,6 +3107,9 @@ window.onFirebaseReady = function (api) {
           toast('เชื่อมต่อคลาวด์แล้ว — ข้อมูลและเลขที่ใบเสนอราคาจะซิงก์ทุกเครื่องอัตโนมัติ');
         }
       }, onCloudDenied);
+      fb.onValue(fb.ref(fb.rtdb, CLOUD_ROOT + '/invoices'), (s) => {
+        applyCloudInvoices(s.exists() ? s.val() : null);
+      }, () => {});
       fb.onValue(fb.ref(fb.rtdb, CLOUD_ROOT + '/master'), (s) => {
         if (s.exists()) applyCloudMaster(s.val());
       }, () => {});
@@ -2305,7 +3140,7 @@ function copyUid() {
 }
 
 /* ================= PWA: ติดตั้งลงเครื่อง / อัปเดตเวอร์ชัน / ใช้งานออฟไลน์ ================= */
-const APP_VERSION = '1.4.0 (17 ก.ย. 2569)';
+const APP_VERSION = '1.5.0 (4 ธ.ค. 2569)';
 let deferredInstall = null;
 let swRegistration = null;
 let reloadingForUpdate = false;
